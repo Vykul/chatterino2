@@ -1302,7 +1302,7 @@ void SplitContainer::applyFromDescriptor(const NodeDescriptor &rootNode)
 
 NodeDescriptorPoly SplitContainer::buildDescriptorPoly() const
 {
-    return this->buildDescriptorRecursivelyPoly(this->baseNodePoly_.get());
+    return this->baseNodePoly_->buildDescriptor();
 }
 
 void SplitContainer::applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor)
@@ -1499,35 +1499,6 @@ void SplitContainer::applyFromDescriptorRecursively(
             }
         }
     }
-}
-
-NodeDescriptorPoly SplitContainer::buildDescriptorRecursivelyPoly(
-    const NodeBase *currentNodePoly) const
-{
-    if (currentNodePoly->isContainer();
-        auto *container = dynamic_cast<const NodeContainer*>(currentNodePoly))
-    {
-        ContainerNodeDescriptorPoly containerDescriptor;
-        containerDescriptor.isVertical_ = container->axis_ == NodeContainer::Axis::Vertical;
-
-        containerDescriptor.children_.reserve(container->children_.size());
-        for (const auto &child : container->children_)
-        {
-            containerDescriptor.children_.push_back(this->buildDescriptorRecursivelyPoly(child.get()));
-        }
-
-        containerDescriptor.flexWeights_.assign_range(container->flexWeights_);
-
-        return containerDescriptor;
-    }
-    SplitNodeDescriptorPoly descriptor;
-    if (auto *split = dynamic_cast<const NodeData*>(currentNodePoly);
-        split->split_ != nullptr)
-    {
-        descriptor = split->split_->buildDescriptor();
-    }
-
-    return descriptor;
 }
 
 std::shared_ptr<SplitContainer::NodeBase> SplitContainer::mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const
@@ -2913,6 +2884,22 @@ void SplitContainer::NodeContainer::setAxis(SplitDirection _direction)
     }
 }
 
+NodeDescriptorPoly SplitContainer::NodeContainer::buildDescriptor() const
+{
+    ContainerNodeDescriptorPoly descriptor;
+    descriptor.isVertical_ = this->axis_ == Axis::Vertical;
+
+    descriptor.children_.reserve(this->children_.size());
+    for (const auto &child : this->children_)
+    {
+        descriptor.children_.push_back(child->buildDescriptor());
+    }
+
+    descriptor.flexWeights_.assign_range(this->flexWeights_);
+
+    return descriptor;
+}
+
 void SplitContainer::NodeContainer::initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner)
 {
     if (std::holds_alternative<ContainerNodeDescriptorPoly>(_descriptor))
@@ -3079,6 +3066,11 @@ void SplitContainer::NodeData::layout(bool addSpacing, float _scale, std::vector
 {
     QRect rect = this->geometry_.toRect();
     this->split_->setGeometry(rect.marginsRemoved(QMargins(1, 1, 0, 0)));
+}
+
+NodeDescriptorPoly SplitContainer::NodeData::buildDescriptor() const
+{
+    return SplitNodeDescriptorPoly(this->split_->buildDescriptor());
 }
 
 void SplitContainer::NodeData::initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner)

@@ -210,6 +210,7 @@ public:
                             std::vector<DropRectPoly> &dropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
+        virtual NodeDescriptorPoly buildDescriptor() const = 0;
         virtual void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) = 0;
 
     private:
@@ -256,6 +257,7 @@ public:
         void resetFlexWeights();
         void setAxis(SplitDirection _direction);
 
+        NodeDescriptorPoly buildDescriptor() const final;
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
         struct ContainerResizeView {
@@ -318,6 +320,7 @@ public:
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
+        NodeDescriptorPoly buildDescriptor() const final;
         // TODO: constify split container; maybe static cast in Split constructor?
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
@@ -518,8 +521,6 @@ private:
     NodeDescriptor buildDescriptorRecursively(const Node *currentNode) const;
     void applyFromDescriptorRecursively(const NodeDescriptor &rootNode,
                                         Node *baseNode);
-
-    NodeDescriptorPoly buildDescriptorRecursivelyPoly(const NodeBase *currentNodePoly) const;
 
     std::shared_ptr<NodeBase> mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const;
 
