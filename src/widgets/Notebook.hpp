@@ -271,8 +271,8 @@ class SplitNotebook : public Notebook
 public:
     SplitNotebook(Window *parent);
 
-    SplitContainer *addPage(bool select = false);
-    SplitContainer *getOrAddSelectedPage();
+    SplitContainer *addPage(bool select = false, bool isPolyMode = false);
+    SplitContainer *getOrAddSelectedPage(bool isPolyMode = false);
     /// Returns `nullptr` when no page is selected.
     SplitContainer *getSelectedPage();
     void select(QWidget *page, bool focusPage = true,

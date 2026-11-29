@@ -1734,16 +1734,16 @@ void SplitNotebook::themeChangedEvent()
     this->updateStreamerModeIcon();
 }
 
-SplitContainer *SplitNotebook::addPage(bool select)
+SplitContainer *SplitNotebook::addPage(bool select, bool isPolyMode)
 {
-    auto *container = new SplitContainer(this);
+    auto *container = new SplitContainer(this, isPolyMode);
     auto *tab = Notebook::addPage(container, QString(), select);
     container->setTab(tab);
     tab->setParent(this);
     return container;
 }
 
-SplitContainer *SplitNotebook::getOrAddSelectedPage()
+SplitContainer *SplitNotebook::getOrAddSelectedPage(bool isPolyMode)
 {
     auto *selectedPage = this->getSelectedPage();
 
@@ -1752,7 +1752,7 @@ SplitContainer *SplitNotebook::getOrAddSelectedPage()
         return dynamic_cast<SplitContainer *>(selectedPage);
     }
 
-    return this->addPage();
+    return this->addPage(false, isPolyMode);
 }
 
 SplitContainer *SplitNotebook::getSelectedPage()

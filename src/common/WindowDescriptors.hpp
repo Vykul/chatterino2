@@ -86,6 +86,17 @@ struct ContainerNodeDescriptorPoly {
     QJsonObject toJson() const;
 };
 
+struct TabDescriptorPoly {
+    QString customTitle_;
+    bool selected_{false};
+    bool highlightsEnabled_{true};
+
+    // NOTE: does this need to be optional since SplitContainer always has a root container node?
+    std::optional<NodeDescriptorPoly> rootNode_;
+
+    static TabDescriptorPoly loadFromJSON(const QJsonObject &tabObj);
+};
+
 struct SplitNodeDescriptor : SplitDescriptor {
     SplitNodeDescriptor() = default;
     SplitNodeDescriptor(SplitDescriptor descriptor);

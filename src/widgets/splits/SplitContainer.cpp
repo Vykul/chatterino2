@@ -1345,25 +1345,46 @@ void SplitContainer::popup()
 {
     Window &window =
         getApp()->getWindows()->createWindow(WindowType::Popup, {});
-    auto *popupContainer = window.getNotebook().getOrAddSelectedPage();
+    auto *popupContainer = window.getNotebook().getOrAddSelectedPage(this->testingPolyMode_);
 
     QJsonObject encodedTab;
     WindowManager::encodeTab(this, true, encodedTab);
-    TabDescriptor tab = TabDescriptor::loadFromJSON(encodedTab);
 
-    // custom title
-    if (!tab.customTitle_.isEmpty())
-    {
-        popupContainer->getTab()->setCustomTitle(tab.customTitle_);
+    if (this->testingPolyMode_) {
+        TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
+
+        // custom title
+        if (!tab.customTitle_.isEmpty())
+        {
+            popupContainer->getTab()->setCustomTitle(tab.customTitle_);
+        }
+
+        // highlighting on new messages
+        popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
+
+        // splits
+        if (tab.rootNode_)
+        {
+            popupContainer->applyFromDescriptorPoly(*tab.rootNode_);
+        }
     }
+    else {
+        TabDescriptor tab = TabDescriptor::loadFromJSON(encodedTab);
 
-    // highlighting on new messages
-    popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
+        // custom title
+        if (!tab.customTitle_.isEmpty())
+        {
+            popupContainer->getTab()->setCustomTitle(tab.customTitle_);
+        }
 
-    // splits
-    if (tab.rootNode_)
-    {
-        popupContainer->applyFromDescriptor(*tab.rootNode_);
+        // highlighting on new messages
+        popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
+
+        // splits
+        if (tab.rootNode_)
+        {
+            popupContainer->applyFromDescriptor(*tab.rootNode_);
+        }
     }
 
     window.show();

@@ -243,9 +243,46 @@ QJsonObject ContainerNodeDescriptorPoly::toJson() const
     obj.insert("children", childrenArr);
 
     QJsonArray flexWeightsArr;
-    std::copy(this->flexWeights_.begin(), this->flexWeights_.end(), flexWeightsArr.begin());
+    // Direct copy results in read-access violation. Use back_inserter to allow QJsonArray to convert values to QJsonValue.
+    std::copy(this->flexWeights_.begin(), this->flexWeights_.end(), std::back_inserter(flexWeightsArr));
     obj.insert("flexWeights", flexWeightsArr);
     return obj;
+}
+
+TabDescriptorPoly TabDescriptorPoly::loadFromJSON(const QJsonObject &tabObj)
+{
+    TabDescriptorPoly tab;
+    // Load tab custom title
+    QJsonValue titleVal = tabObj.value("title");
+    if (titleVal.isString())
+    {
+        tab.customTitle_ = titleVal.toString();
+    }
+
+    // Load tab selected state
+    tab.selected_ = tabObj.value("selected").toBool(false);
+
+    // Load tab "highlightsEnabled" state
+    tab.highlightsEnabled_ = tabObj.value("highlightsEnabled").toBool(true);
+
+    QJsonObject splitRoot = tabObj.value("splits2Poly").toObject();
+
+    // Load tab splits
+    if (!splitRoot.isEmpty())
+    {
+        // root type
+        auto nodeType = splitRoot.value("type").toString();
+        if (nodeType == "split")
+        {
+            tab.rootNode_ = SplitNodeDescriptorPoly::loadFromJSON(splitRoot);
+        }
+        else if (nodeType == "container")
+        {
+            tab.rootNode_ = ContainerNodeDescriptorPoly::loadFromJSON(splitRoot);
+        }
+    }
+
+    return tab;
 }
 
 SplitNodeDescriptor::SplitNodeDescriptor(SplitDescriptor descriptor)

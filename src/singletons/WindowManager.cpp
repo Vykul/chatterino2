@@ -739,11 +739,20 @@ void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
     obj.insert("highlightsEnabled", tab->getTab()->hasHighlightsEnabled());
 
     // splits
-    obj.insert("splits2", std::visit(
-                              [](auto &&it) {
-                                  return it.toJson();
-                              },
-                              tab->buildDescriptor()));
+    if (tab->isPolyMode()) {
+        obj.insert("splits2Poly", std::visit(
+                                      [](auto &&it) {
+                                          return it.toJson();
+                                      },
+                                      tab->buildDescriptorPoly()));
+    }
+    else {
+        obj.insert("splits2", std::visit(
+                                  [](auto &&it) {
+                                      return it.toJson();
+                                  },
+                                  tab->buildDescriptor()));
+    }
 }
 
 void WindowManager::closeAll()
