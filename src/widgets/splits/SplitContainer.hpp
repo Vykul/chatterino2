@@ -60,6 +60,15 @@ public:
     };
 
     struct PositionPoly final {
+        // TODO: move to source file
+        NodeBase *getRelativeNode() const {
+            return this->relativeNode_;
+        }
+
+        SplitDirection getDirection() const {
+            return this->direction_;
+        }
+
     private:
         PositionPoly() = default;
         PositionPoly(NodeBase *relativeNode, SplitDirection direction)
@@ -444,16 +453,17 @@ public:
         std::optional<SplitDirection> direction{};
     };
 
-    struct InsertOptionsPoly {
-        /// Position must be set alone, as if it's set it will override direction & relativeNode with its underlying values
-        std::optional<PositionPoly> position{};
-
-        /// Will be used to figure out the relative node, so relative node or position must not be set if using this
-        Split *relativeSplit{nullptr};
-
-        NodeBase *relativeNode{nullptr};
-        std::optional<SplitDirection> direction{};
+    struct TreePosition {
+        struct Root {
+        };
+        struct RelativeNode {
+            NodeBase *node{nullptr};
+        };
+        struct RelativeSplit {
+            Split *split{nullptr};
+        };
     };
+    using InsertPosition = std::variant<TreePosition::Root, TreePosition::RelativeNode, TreePosition::RelativeSplit>;
 
     // Insert split into the base node of this container
     // Default values for each field must be specified due to these bugs:
@@ -466,12 +476,10 @@ public:
                                        .direction = std::nullopt,
                                    });
 
-    void insertSplitPoly(Split *split, InsertOptionsPoly &&options = InsertOptionsPoly{
-                                       .position = std::nullopt,
-                                       .relativeSplit = nullptr,
-                                       .relativeNode = nullptr,
-                                       .direction = std::nullopt,
-                                   });
+    // TODO: constify split
+    void insertSplitPoly(Split *split,
+                         const InsertPosition pos,
+                         const std::optional<SplitDirection> _direction = std::nullopt);
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;

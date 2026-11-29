@@ -1294,7 +1294,9 @@ void Split::drag()
         if (dragRes != Qt::MoveAction || drag->target() == nullptr)
         {
             // The split wasn't dropped in a valid spot, return it to its original position
-            container->insertSplitPoly(this, {.position = originalLocationPoly});
+            container->insertSplitPoly(this,
+                                       SplitContainer::TreePosition::RelativeNode{originalLocationPoly.getRelativeNode()},
+                                       originalLocationPoly.getDirection());
         }
     }
     else {

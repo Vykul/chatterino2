@@ -171,7 +171,7 @@ Split *SplitContainer::appendNewSplit(bool openChannelNameDialog)
 
     auto *split = new Split(this);
 
-    this->testingPolyMode_ ? this->insertSplitPoly(split) : this->insertSplit(split);
+    this->testingPolyMode_ ? this->insertSplitPoly(split, TreePosition::Root{}) : this->insertSplit(split);
 
     if (openChannelNameDialog)
     {
@@ -244,51 +244,52 @@ void SplitContainer::insertSplit(Split *split, InsertOptions &&options)
     this->addSplit(split);
 }
 
-void SplitContainer::insertSplitPoly(Split *split, InsertOptionsPoly &&options)
+void SplitContainer::insertSplitPoly(Split *split, const InsertPosition pos, const std::optional<SplitDirection> _direction)
 {
-    // TODO: If options are mutually exclusive, create std::variant or something
-    if (options.position)
-    {
-        // options.position must not be set together with any other options
-        assert(!options.relativeSplit);
-        assert(!options.relativeNode);
-        assert(!options.direction.has_value());
-
-        options.relativeNode = options.position->relativeNode_;
-        options.direction = options.position->direction_;
+    if (split == nullptr) {
+        return;
     }
 
-    if (options.relativeSplit)
-    {
-        // options.relativeNode must not be set together with relativeSplit
-        assert(!options.relativeNode);
+    NodeBase *relativeNode = nullptr;
+    std::visit(
+        [&relativeNode, rootNode = this->baseNodePoly_]
+        (auto &&arg) {
+            using T = std::decay_t<decltype(arg)>;
+            if constexpr (std::is_same_v<T, TreePosition::Root>) {
+                // Do nothing
+            }
+            else if constexpr (std::is_same_v<T, TreePosition::RelativeNode>) {
+                if (arg.node && arg.node->parent_) {
+                    assert(rootNode->isOrContainsNode(arg.node));
+                    relativeNode = arg.node;
+                }
+            }
+            else if constexpr (std::is_same_v<T, TreePosition::RelativeSplit>) {
+                if (arg.split) {
+                    relativeNode = rootNode->findNodeContainingSplit(arg.split);
+                }
+            }
+        },
+        pos);
 
-        NodeBase *node =
-            this->baseNodePoly_->findNodeContainingSplit(options.relativeSplit);
-        assert(node != nullptr);
+    // TODO: Create default split direction
+    SplitDirection direction = _direction.value_or(SplitDirection::Right);
 
-        options.relativeNode = node;
-    }
-
-    auto *relativeTo = options.relativeNode;
-    const auto direction = options.direction.value_or(SplitDirection::Right);
-
-    if (relativeTo == nullptr)
-    {
+    /* Default to insertion at root-level */
+    if (relativeNode == nullptr) {
         this->baseNodePoly_->appendSplit(split, direction);
     }
-    else
-    {
-        assert(this->baseNodePoly_->isOrContainsNode(relativeTo));
-
-        /* relativeTo is root; split out of bounds */
-        if (relativeTo->parent_ == nullptr) {
-            this->baseNodePoly_->appendSplit(split, direction);
+    else {
+        /* relativeNode is contained in a sub-container of root (including itself) */
+        if (relativeNode->parent_) {
+            NodeContainer *container = relativeNode->parent_;
+            container->appendSplit(split, direction, relativeNode);
         }
-        /* relativeTo is contained in a sub-container of root (including itself) */
+        // TODO: do an explicit check rather than assuming only because parent is nullptr?
+        /* relativeNode is root; split out of bounds */
         else {
-            NodeContainer *container = relativeTo->parent_;
-            container->appendSplit(split, direction, relativeTo);
+            // TODO: create a nestNode function?
+            this->baseNodePoly_->appendSplit(split, direction);
         }
     }
 
@@ -396,8 +397,7 @@ void SplitContainer::addSplit(Split *split)
         split->insertSplitRequested, [this](SplitDirection dir, Split *parent) {
             Split *s = new Split(this);
             this->testingPolyMode_
-                ? this->insertSplitPoly(s, { .relativeSplit = parent,
-                                             .direction = dir, })
+                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{parent}, dir)
                 : this->insertSplit(s, { .relativeSplit = parent,
                                          .direction = dir, });
         });
@@ -997,7 +997,9 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
                 if (it != this->dropRectsPoly_.end())
                 {
                     Split* s = new Split(this);
-                    this->insertSplitPoly(s, {.position = it->position});
+                    this->insertSplitPoly(s,
+                                          TreePosition::RelativeNode{it->position.relativeNode_},
+                                          it->position.direction_);
                 }
             }
             else {
@@ -3147,7 +3149,7 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *event)
     }
 
     // TODO: insertSplit return ref to node?
-    this->parent_->insertSplitPoly(draggedSplit, {.position = *position});
+    this->parent_->insertSplitPoly(draggedSplit, TreePosition::RelativeNode{position->relativeNode_}, position->direction_);
     this->parent_->setSelected(draggedSplit);
     event->acceptProposedAction();
 
