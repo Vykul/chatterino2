@@ -210,6 +210,8 @@ public:
                             std::vector<DropRectPoly> &dropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
+        virtual void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) = 0;
+
     private:
         NodeContainer *parent_{};
         QRectF geometry_;
@@ -253,6 +255,8 @@ public:
                     std::vector<ResizeRectPoly> &resizeRects) final;
         void resetFlexWeights();
         void setAxis(SplitDirection _direction);
+
+        void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
         struct ContainerResizeView {
             bool isValid() const;
@@ -313,6 +317,9 @@ public:
         void layout(bool addSpacing, float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
+
+        // TODO: constify split container; maybe static cast in Split constructor?
+        void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
     private:
         friend class SplitContainer;
@@ -513,8 +520,6 @@ private:
                                         Node *baseNode);
 
     NodeDescriptorPoly buildDescriptorRecursivelyPoly(const NodeBase *currentNodePoly) const;
-    void applyFromDescriptorRecursivelyPoly(const NodeDescriptorPoly &rootNodePoly,
-                                        NodeBase *baseNodePoly);
 
     std::shared_ptr<NodeBase> mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const;
 
