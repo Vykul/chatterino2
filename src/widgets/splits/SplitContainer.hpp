@@ -215,7 +215,9 @@ public:
 
         virtual void focusSplit() const = 0;
         virtual qreal getSize(bool _isVertical) = 0;
-        virtual void layout(bool addSpacing, float _scale,
+        virtual void layout(bool addSpacing,
+                            const QRect &allotedArea,
+                            float _scale,
                             std::vector<DropRectPoly> &dropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
@@ -223,8 +225,8 @@ public:
         virtual void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) = 0;
 
     private:
+        QRect geometry_;
         NodeContainer *parent_{};
-        QRectF geometry_;
 
         friend class SplitContainer;
     };
@@ -260,7 +262,9 @@ public:
         void clamp();
         void focusSplit() const final;
         qreal getSize(bool _isVertical) final;
-        void layout(bool addSpacing, float _scale,
+        void layout(bool addSpacing,
+                    const QRect &allotedArea,
+                    float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
         void resetFlexWeights();
@@ -299,16 +303,17 @@ public:
     private:
         friend class SplitContainer;
 
-        Axis axis_{Axis::Horizontal};
+        // TODO: fix casing
+        static constexpr qreal defaultFlex_ = 1.0;
+
         NodeBase *preferedFocusTarget_{};
+        Axis axis_{Axis::Horizontal};
 
         // Parallel vectors
         std::vector<std::shared_ptr<NodeBase>> children_;
         // TODO: Rename to flexes?
         std::vector<qreal> flexWeights_;
 
-        // TODO: fix casing
-        static constexpr qreal defaultFlex_ = 1.0;
 
         void insertSplit(Split *_split,
                          unsigned int _index,
@@ -320,12 +325,14 @@ public:
         NodeData(Split *_split, NodeContainer *_parent);
 
         Split *getSplit() const;
-        qreal getSize(bool _isVertical) final; // Have to move this to container since it depends on isVertical?
         bool isContainer() const final;
         NodeBase *findNodeContainingSplit(Split *_split) final;
 
+        qreal getSize(bool _isVertical) final;
         void focusSplit() const final;
-        void layout(bool addSpacing, float _scale,
+        void layout(bool addSpacing,
+                    const QRect &allotedArea,
+                    float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
@@ -456,6 +463,8 @@ public:
     struct TreePosition {
         struct Root {
         };
+        // TODO: make these const members with constructors? These are only really used in place without modification,
+        //       same as PositionPoly
         struct RelativeNode {
             NodeBase *node{nullptr};
         };
