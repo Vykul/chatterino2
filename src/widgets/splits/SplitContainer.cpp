@@ -2759,7 +2759,7 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
     totalSize = std::max<qreal>(0.0001, totalSize);
 
     qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
-    QRectF childRect = this->geometry_;
+    QRectF containerRect = this->geometry_;
 
     if (addSpacing)
     {
@@ -2787,8 +2787,8 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
                 PositionPoly(this, SplitDirection::Right));
 
             /* Shrink child rect to fit within our outer-boundary DropRects */
-            childRect.setLeft(childRect.left() + offset);
-            childRect.setRight(childRect.right() - offset);
+            containerRect.setLeft(containerRect.left() + offset);
+            containerRect.setRight(containerRect.right() - offset);
         }
         else
         {
@@ -2809,30 +2809,30 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
                 PositionPoly(this, SplitDirection::Below));
 
             /* Shrink child rect to fit within our outer-boundary DropRects */
-            childRect.setTop(childRect.top() + offset);
-            childRect.setBottom(childRect.bottom() - offset);
+            containerRect.setTop(containerRect.top() + offset);
+            containerRect.setBottom(containerRect.bottom() - offset);
         }
     }
 
     // iterate children
-    auto pos = int(isVertical ? childRect.top() : childRect.left());
+    auto pos = int(isVertical ? containerRect.top() : containerRect.left());
     for (size_t i = 0; i < children.size(); ++i) {
         auto &child = children.at(i);
         auto &childFlex = this->flexWeights_.at(i);
 
         // set rect
-        QRect nodeRect = childRect.toRect();
+        QRect childRect = containerRect.toRect();
         if (isVertical) {
-            nodeRect.setTop(pos);
-            nodeRect.setHeight(
+            childRect.setTop(pos);
+            childRect.setHeight(
                 std::max<qreal>(this->geometry_.height() / totalFlex
                                     * childFlex,
                                 minSize)
                 * sizeMultiplier);
         }
         else {
-            nodeRect.setLeft(pos);
-            nodeRect.setWidth(
+            childRect.setLeft(pos);
+            childRect.setWidth(
                 std::max<qreal>(this->geometry_.width() / totalFlex
                                     * childFlex,
                                 minSize)
@@ -2841,12 +2841,12 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
 
         if (child == children.back())
         {
-            nodeRect.setRight(childRect.right() - 1);
-            nodeRect.setBottom(childRect.bottom() - 1);
+            childRect.setRight(containerRect.right() - 1);
+            childRect.setBottom(containerRect.bottom() - 1);
         }
 
         child->layout(addSpacing,
-                      nodeRect,
+                      childRect,
                       _scale,
                       dropRects,
                       resizeRects);
@@ -2857,10 +2857,10 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
         {
             QRect r = isVertical
                           ? QRect(this->geometry_.left(),
-                                  nodeRect.top() - 4,
+                                  childRect.top() - 4,
                                   this->geometry_.width(),
                                   8)
-                          : QRect(nodeRect.left() - 4,
+                          : QRect(childRect.left() - 4,
                                   this->geometry_.top(),
                                   8,
                                   this->geometry_.height());
