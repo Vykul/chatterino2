@@ -2759,69 +2759,70 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
     totalSize = std::max<qreal>(0.0001, totalSize);
 
     qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
-    QRectF containerRect = this->geometry_;
+    // Work with a QRectF copy to use right() and bottom(); these functions differ in QRect
+    QRectF containerRectF = this->geometry_;
 
     if (addSpacing)
     {
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
-        qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
-                                              qreal(_scale * 24)));
+        const qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
+                                                    qreal(_scale * 24)));
 
         /* Create outer-boundary DropRects for this container */
         if (isVertical)
         {
             // Left DropRect
             dropRects.emplace_back(
-                QRect(this->geometry_.left(),
-                       this->geometry_.top(),
-                       offset,
-                       this->geometry_.height()),
+                QRect(containerRectF.left(),
+                      containerRectF.top(),
+                      offset,
+                      containerRectF.height()),
                 PositionPoly(this, SplitDirection::Left));
 
             // Right DropRect
             dropRects.emplace_back(
-                QRect((this->geometry_.left() + this->geometry_.width()) - offset, // Cannot use right() with QRect to get the true exclusive x-coordinate
-                       this->geometry_.top(),
-                       offset,
-                       this->geometry_.height()),
+                QRect(containerRectF.right() - offset, // Cannot use right() with QRect to get the true exclusive x-coordinate
+                      containerRectF.top(),
+                      offset,
+                      containerRectF.height()),
                 PositionPoly(this, SplitDirection::Right));
 
             /* Shrink child rect to fit within our outer-boundary DropRects */
-            containerRect.setLeft(containerRect.left() + offset);
-            containerRect.setRight(containerRect.right() - offset);
+            containerRectF.setLeft(containerRectF.left() + offset);
+            containerRectF.setRight(containerRectF.right() - offset);
         }
         else
         {
             // Above DropRect
             dropRects.emplace_back(
-                QRect(this->geometry_.left(),
-                       this->geometry_.top(),
-                       this->geometry_.width(),
-                       offset),
+                QRect(containerRectF.left(),
+                      containerRectF.top(),
+                      containerRectF.width(),
+                      offset),
                 PositionPoly(this, SplitDirection::Above));
 
             // Below DropRect
             dropRects.emplace_back(
-                QRect(this->geometry_.left(),
-                       (this->geometry_.top() + this->geometry_.height()) - offset, // Cannot use bottom() with QRect to get the true exclusive y-coordinate
-                       this->geometry_.width(),
-                       offset),
+                QRect(containerRectF.left(),
+                      containerRectF.bottom() - offset, // Cannot use bottom() with QRect to get the true exclusive y-coordinate
+                      containerRectF.width(),
+                      offset),
                 PositionPoly(this, SplitDirection::Below));
 
             /* Shrink child rect to fit within our outer-boundary DropRects */
-            containerRect.setTop(containerRect.top() + offset);
-            containerRect.setBottom(containerRect.bottom() - offset);
+            containerRectF.setTop(containerRectF.top() + offset);
+            containerRectF.setBottom(containerRectF.bottom() - offset);
         }
     }
 
-    // iterate children
-    auto pos = int(isVertical ? containerRect.top() : containerRect.left());
+    /* Layout our children */
+    auto pos = int(isVertical ? containerRectF.top() : containerRectF.left());
     for (size_t i = 0; i < children.size(); ++i) {
         auto &child = children.at(i);
         auto &childFlex = this->flexWeights_.at(i);
 
         // set rect
-        QRect childRect = containerRect.toRect();
+        QRect childRect = containerRectF.toRect();
         if (isVertical) {
             childRect.setTop(pos);
             childRect.setHeight(
@@ -2841,8 +2842,8 @@ void SplitContainer::NodeContainer::layout(bool addSpacing, const QRect &alloted
 
         if (child == children.back())
         {
-            childRect.setRight(containerRect.right() - 1);
-            childRect.setBottom(containerRect.bottom() - 1);
+            childRect.setRight(containerRectF.right() - 1);
+            childRect.setBottom(containerRectF.bottom() - 1);
         }
 
         child->layout(addSpacing,
