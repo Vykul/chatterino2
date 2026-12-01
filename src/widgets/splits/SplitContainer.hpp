@@ -216,7 +216,7 @@ public:
         virtual void focusSplit() const = 0;
         virtual qreal getSize(bool _isVertical) = 0;
         virtual void layout(const bool addSpacing,
-                            const QRect &allotedArea,
+                            const QRect &allottedArea,
                             const float _scale,
                             std::vector<DropRectPoly> &dropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
@@ -263,7 +263,7 @@ public:
         void focusSplit() const final;
         qreal getSize(bool _isVertical) final;
         void layout(const bool addSpacing,
-                    const QRect &allotedArea,
+                    const QRect &allottedArea,
                     const float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
@@ -331,7 +331,7 @@ public:
         qreal getSize(bool _isVertical) final;
         void focusSplit() const final;
         void layout(const bool addSpacing,
-                    const QRect &allotedArea,
+                    const QRect &allottedArea,
                     const float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
@@ -486,6 +486,7 @@ public:
                                    });
 
     // TODO: constify split
+    // TODO: set default of pos to TreePosition::Root{}
     void insertSplitPoly(Split *split,
                          const InsertPosition pos,
                          const std::optional<SplitDirection> _direction = std::nullopt);

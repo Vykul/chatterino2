@@ -2729,20 +2729,20 @@ qreal SplitContainer::NodeContainer::getSize(bool _isVertical)
     //                        });
 }
 
-void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &allotedArea, const float _scale, std::vector<DropRectPoly> &dropRects, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &allottedArea, const float _scale, std::vector<DropRectPoly> &dropRects, std::vector<ResizeRectPoly> &resizeRects)
 {
-    auto &children = this->children_;
+    const auto &children = this->children_;
 
     if(children.empty()) {
         return;
     }
 
-    this->geometry_ = allotedArea;
+    this->geometry_ = allottedArea;
     this->clamp();
 
     // TODO: check if scale is 0, then hide everything?
     const qreal minSize(48 * _scale);
-    const bool &isVertical = this->isVertical();
+    const bool isVertical = this->isVertical();
 
     // NOTE: Shouldn't the minimum be 1? and cant i just do children.size()?
     const qreal totalFlex = std::max<qreal>(0.0001, this->getChildrensTotalFlex());
@@ -3074,10 +3074,10 @@ SplitContainer::NodeBase *SplitContainer::NodeData::findNodeContainingSplit(Spli
     return nullptr;
 }
 
-void SplitContainer::NodeData::layout(const bool addSpacing, const QRect &allotedArea, const float _scale, std::vector<DropRectPoly> &dropRects_, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::NodeData::layout(const bool addSpacing, const QRect &allottedArea, const float _scale, std::vector<DropRectPoly> &dropRects_, std::vector<ResizeRectPoly> &resizeRects)
 {
     // 'this' geometry will be used for visuals like painting borders
-    this->geometry_ = allotedArea;
+    this->geometry_ = allottedArea;
     this->split_->setGeometry(this->geometry_.marginsRemoved(QMargins(1, 1, 0, 0)));
 }
 
