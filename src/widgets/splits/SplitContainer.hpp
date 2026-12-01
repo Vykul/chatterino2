@@ -215,9 +215,9 @@ public:
 
         virtual void focusSplit() const = 0;
         virtual qreal getSize(bool _isVertical) = 0;
-        virtual void layout(bool addSpacing,
+        virtual void layout(const bool addSpacing,
                             const QRect &allotedArea,
-                            float _scale,
+                            const float _scale,
                             std::vector<DropRectPoly> &dropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
@@ -262,9 +262,9 @@ public:
         void clamp();
         void focusSplit() const final;
         qreal getSize(bool _isVertical) final;
-        void layout(bool addSpacing,
+        void layout(const bool addSpacing,
                     const QRect &allotedArea,
-                    float _scale,
+                    const float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
         void resetFlexWeights();
@@ -330,9 +330,9 @@ public:
 
         qreal getSize(bool _isVertical) final;
         void focusSplit() const final;
-        void layout(bool addSpacing,
+        void layout(const bool addSpacing,
                     const QRect &allotedArea,
-                    float _scale,
+                    const float _scale,
                     std::vector<DropRectPoly> &dropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
