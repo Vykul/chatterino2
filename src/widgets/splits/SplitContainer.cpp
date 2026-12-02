@@ -272,8 +272,7 @@ void SplitContainer::insertSplitPoly(Split *split, const InsertPosition pos, con
         },
         pos);
 
-    // TODO: Create default split direction
-    SplitDirection direction = _direction.value_or(SplitDirection::Right);
+    SplitDirection direction = _direction.value_or(DEFAULT_SPLIT_DIRECTION);
 
     /* Default to insertion at root-level */
     if (relativeNode == nullptr) {
@@ -832,14 +831,14 @@ void SplitContainer::layoutPoly()
     {
         return;
     }
-    else if (this->splits_.empty())
+
+    if (this->splits_.empty())
     {
         QRect g = this->rect();
         this->overlayPoly_.setRects({
-            // TODO: default split direction?
             {
                 QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
-                PositionPoly(nullptr, SplitDirection::Below)
+                PositionPoly(nullptr, DEFAULT_SPLIT_DIRECTION)
             }
         });
 
@@ -2560,9 +2559,9 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
     if (children.size() == 1) {
         children.pop_back();
         container->flexWeights_.pop_back();
-        // TODO: default split direction
-        // Parameterized constructor called to show intent.
-        return PositionPoly(nullptr, SplitDirection::Right);
+
+        // Parameterized constructor called to show intent
+        return PositionPoly(nullptr, DEFAULT_SPLIT_DIRECTION);
     }
 
     PositionPoly position;

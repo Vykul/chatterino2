@@ -78,8 +78,7 @@ public:
         }
 
         NodeBase *relativeNode_{nullptr};
-        // TODO: Create a default direction for better clarity?
-        SplitDirection direction_{SplitDirection::Right};
+        SplitDirection direction_{DEFAULT_SPLIT_DIRECTION};
 
         friend struct NodeBase;
         friend class SplitContainer;
@@ -563,6 +562,8 @@ private:
 
     void refreshTabTitle();
     void refreshTabLiveStatus();
+
+    static constexpr SplitDirection DEFAULT_SPLIT_DIRECTION = SplitDirection::Right;
 
     std::vector<DropRect> dropRects_;
     std::vector<DropRectPoly> dropRectsPoly_;
