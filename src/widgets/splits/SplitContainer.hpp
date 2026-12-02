@@ -246,7 +246,7 @@ public:
         bool isContainer() const final;
         bool isParallel(const SplitDirection &direction);
         bool isVertical();
-        ContainerResizeView getContainerResizeView(size_t _nodeIndex);
+        std::optional<ContainerResizeView> createResizeView(const size_t _nodeIndex);
 
         void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes);
 
@@ -274,7 +274,7 @@ public:
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
         struct ContainerResizeView {
-            bool isValid() const;
+            ContainerResizeView() = delete;
 
             /* Interface for container's member variables */
             QRect &area();
@@ -288,9 +288,7 @@ public:
         private:
             friend struct NodeContainer;
 
-
-            ContainerResizeView(); // NOTE: Do I really need this and the invalid state? maybe use option instead
-            ContainerResizeView(NodeContainer *_container, size_t _nodeIndex, const QRect &&_area);
+            ContainerResizeView(NodeContainer *const _container, const size_t _nodeIndex, const QRect &_area);
 
             // TODO: make these const if we can remove reusing memory for new handles in layout
             QRect effectiveArea_;
@@ -424,7 +422,7 @@ private:
                          QRect _rect);
 
         void setVertical(bool isVertical);
-        void setContainerView(NodeContainer::ContainerResizeView &&containerView);
+        void setContainerView(const NodeContainer::ContainerResizeView &containerView);
 
         void mouseMoveEvent(QMouseEvent *event) override;
         void mousePressEvent(QMouseEvent *event) override;

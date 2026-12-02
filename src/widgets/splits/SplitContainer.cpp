@@ -929,26 +929,25 @@ void SplitContainer::layoutPoly()
             handle->setGeometry(resizeRect.rect);
             handle->setVertical(resizeRect.isVertical);
 
-            auto containerView = resizeRect.container->getContainerResizeView(resizeRect.childIndex);
-            assert(containerView.isValid());
-            handle->setContainerView(std::move(containerView));
+            if (auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
+                handle->setContainerView(containerView.value());
+            }
 
             ++i;
         }
 
         /* Create new handles */
         for (; i < resizeRects.size(); ++i) {
-            auto resizeRect = resizeRects[i];
-            auto containerView = resizeRect.container->getContainerResizeView(resizeRect.childIndex);
-            assert(containerView.isValid());
-
-            const auto &handle = this->resizeHandlesPoly_.emplace_back(
-                std::make_unique<ResizeHandlePoly>(
-                    this,
-                    containerView,
-                    resizeRect.rect
-                    ));
-            handle->setVertical(resizeRect.isVertical);
+            const auto resizeRect = resizeRects[i];
+            if (auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
+                const auto &handle = this->resizeHandlesPoly_.emplace_back(
+                    std::make_unique<ResizeHandlePoly>(
+                        this,
+                        containerView.value(),
+                        resizeRect.rect
+                        ));
+                handle->setVertical(resizeRect.isVertical);
+            }
         }
 
         for (const auto &handle: this->resizeHandlesPoly_) {
@@ -2404,6 +2403,16 @@ bool SplitContainer::NodeContainer::isVertical()
     return this->axis_ == Axis::Vertical;
 }
 
+std::optional<SplitContainer::NodeContainer::ContainerResizeView> SplitContainer::NodeContainer::createResizeView(const size_t _nodeIndex)
+{
+    if (_nodeIndex < this->children_.size() && _nodeIndex > 0) {
+        QRect sourceArea = this->children_[_nodeIndex]->geometry_;
+        QRect neighborArea = this->children_[_nodeIndex - 1]->geometry_;
+        return {{this, _nodeIndex, QRect(neighborArea.topLeft(), sourceArea.bottomRight())}};
+    }
+    return std::nullopt;
+}
+
 void SplitContainer::NodeContainer::fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes)
 {
     for (const auto &child : this->children_) {
@@ -2416,16 +2425,6 @@ void SplitContainer::NodeContainer::fetchSplitNodes(std::vector<std::shared_ptr<
             outNodes.push_back(child);
         }
     }
-}
-
-SplitContainer::NodeContainer::ContainerResizeView SplitContainer::NodeContainer::getContainerResizeView(size_t _nodeIndex)
-{
-    if (_nodeIndex < this->children_.size()) {
-        QRect sourceArea = this->children_[_nodeIndex]->geometry_;
-        QRect neighborArea = this->children_[_nodeIndex - 1]->geometry_;
-        return {this, _nodeIndex, QRect(neighborArea.topLeft(), sourceArea.bottomRight())};
-    }
-    return {};
 }
 
 SplitContainer::NodeBase *SplitContainer::NodeContainer::findNodeContainingSplit(Split *_split)
@@ -3217,9 +3216,9 @@ void SplitContainer::ResizeHandlePoly::setVertical(bool isVertical)
     this->vertical_ = isVertical;
 }
 
-void SplitContainer::ResizeHandlePoly::setContainerView(NodeContainer::ContainerResizeView &&containerView)
+void SplitContainer::ResizeHandlePoly::setContainerView(const NodeContainer::ContainerResizeView &containerView)
 {
-    this->containerView_ = std::move(containerView);
+    this->containerView_ = containerView;
 }
 
 void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *event)
@@ -3228,8 +3227,6 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *event)
     {
         return;
     }
-
-    assert(this->containerView_.isValid());
 
     const QRect &area = this->containerView_.area();
     const QPoint topLeft = this->parent_->mapToGlobal(area.topLeft());
@@ -3354,27 +3351,12 @@ void SplitContainer::NodeContainer::ContainerResizeView::callResetFlexWeights()
     this->container_->resetFlexWeights();
 }
 
-SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView()
-    : container_{nullptr}
-    , sourceFlexRegister_{nullptr}
-    , neighborFlexRegister_{nullptr}
-    // TODO: default axis
-    , axis_{Axis::Horizontal}
-{};
-
-SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView(NodeContainer *_container, size_t _nodeIndex, const QRect &&_area)
-    : effectiveArea_(std::move(_area))
+SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView(NodeContainer *const _container, const size_t _nodeIndex, const QRect &_area)
+    : effectiveArea_(_area)
     , container_(_container)
     , sourceFlexRegister_(&container_->flexWeights_[_nodeIndex])
     , neighborFlexRegister_(&container_->flexWeights_[_nodeIndex-1])
     , axis_(_container->axis_)
 {}
-
-bool SplitContainer::NodeContainer::ContainerResizeView::isValid() const
-{
-    return (this->container_ != nullptr) &&
-           (this->sourceFlexRegister_ != nullptr) &&
-           (this->neighborFlexRegister_ != nullptr);
-}
 
 }  // namespace chatterino
