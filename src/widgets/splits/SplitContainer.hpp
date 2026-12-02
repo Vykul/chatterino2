@@ -218,7 +218,8 @@ public:
         virtual void layout(const bool addSpacing,
                             const QRect &allottedArea,
                             const float _scale,
-                            std::vector<DropRectPoly> &dropRects,
+                            std::vector<DropRectPoly> &containerDropRects,
+                            std::vector<DropRectPoly> &splitDropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
         virtual NodeDescriptorPoly buildDescriptor() const = 0;
@@ -265,7 +266,8 @@ public:
         void layout(const bool addSpacing,
                     const QRect &allottedArea,
                     const float _scale,
-                    std::vector<DropRectPoly> &dropRects,
+                    std::vector<DropRectPoly> &containerDropRects,
+                    std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
         void resetFlexWeights();
         void setAxis(SplitDirection _direction);
@@ -330,7 +332,8 @@ public:
         void layout(const bool addSpacing,
                     const QRect &allottedArea,
                     const float _scale,
-                    std::vector<DropRectPoly> &dropRects,
+                    std::vector<DropRectPoly> &containerDropRects,
+                    std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
         NodeDescriptorPoly buildDescriptor() const final;
