@@ -301,8 +301,7 @@ public:
     private:
         friend class SplitContainer;
 
-        // TODO: fix casing
-        static constexpr qreal defaultFlex_ = 1.0;
+        static constexpr qreal DEFAULT_FLEX = 1.0;
 
         NodeBase *preferedFocusTarget_{};
         Axis axis_{Axis::Horizontal};

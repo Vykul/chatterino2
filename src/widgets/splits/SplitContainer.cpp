@@ -866,9 +866,12 @@ void SplitContainer::layoutPoly()
     {
         const QRect &g = split->geometry();
 
-        // TODO: dynamic programming to avoid traversing the same nodes?
-        // Create tree traversal method that takes a function to perform on each node?
-        // Or create function to get flat vector of split nodes and iterate over that.
+        // TODO: Create 2 vectors: containerDropRects = current dropRects, and
+        //       splitDropRectsand pass into this->baseNodePoly_->layout(). Split nodes
+        //       will be able to populate splitDropRects in their virtual layout().
+        //       This avoids multiple tree traversals.
+        //
+        //       Maybe also move containerDropRects into a member of DropOverlay?
         NodeBase *node = this->baseNodePoly_->findNodeContainingSplit(split);
 
         // TODO: Create standardized drop rect scale
@@ -1047,7 +1050,6 @@ void SplitContainer::paintSplitBorder(Node *node, QPainter *painter)
 
 void SplitContainer::paintSplitBorderPoly(QPainter *painter)
 {
-    // TODO: Why dont i just iterate over this->splits_? Need to remove split nodes' geometry_ shadow
     std::vector<std::shared_ptr<NodeBase>> splitNodes;
     splitNodes.reserve(this->splits_.size());
     this->baseNodePoly_->fetchSplitNodes(splitNodes);
@@ -1334,7 +1336,7 @@ void SplitContainer::mapToPoly()
                 auto rootNode = std::make_shared<NodeContainer>(nullptr);
                 // Use 'rootNodePoly' since 'node' would be nullptr here
                 rootNode->children_.emplace_back(rootNodePoly);
-                rootNode->flexWeights_.emplace_back(NodeContainer::defaultFlex_);
+                rootNode->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
                 this->baseNodePoly_ = rootNode;
             }
             // Create a default container if we cannot map or if baseNode is EmptyRoot
@@ -2415,6 +2417,7 @@ std::optional<SplitContainer::NodeContainer::ContainerResizeView> SplitContainer
 
 void SplitContainer::NodeContainer::fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes)
 {
+    // TODO: create virtual function to get split nodes?
     for (const auto &child : this->children_) {
         if (child->isContainer()) {
             const auto &container = std::dynamic_pointer_cast<NodeContainer>(child);
@@ -2468,7 +2471,7 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
 
     if (children.empty()) {
         children.emplace_back(std::make_shared<NodeData>(_split, this));
-        this->flexWeights_.emplace_back(NodeContainer::defaultFlex_);
+        this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
     }
     else {
         if (children.size() == 1) {
@@ -2510,6 +2513,7 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
     }
 }
 
+// TODO: make relNode default nullptr, and use above logic if so?
 void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _direction, NodeBase* relNode)
 {
     auto &children = this->children_;
@@ -2519,7 +2523,7 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
 
     if (children.empty()) {
         children.emplace_back(std::make_shared<NodeData>(_split, this));
-        this->flexWeights_.emplace_back(NodeContainer::defaultFlex_);
+        this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
     }
     else {
         if (children.size() == 1) {
@@ -2533,6 +2537,7 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
             }
             ++relNodeIndex;
         }
+        // TODO: move this into if condition
         this->insertSplit(_split, relNodeIndex, _direction);
     }
 }
@@ -2721,11 +2726,6 @@ void SplitContainer::NodeContainer::focusSplit() const
 qreal SplitContainer::NodeContainer::getSize(bool _isVertical)
 {
     return _isVertical ? this->geometry_.height() : this->geometry_.width();
-    // // TODO: Data loss from int-cast truncation per iteration
-    // return std::accumulate(this->children_.begin(), this->children_.end(), static_cast<qreal>(0),
-    //                        [_isVertical](int val, const auto &node) {
-    //                            return val + node->getSize(_isVertical);
-    //                        });
 }
 
 void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &allottedArea, const float _scale, std::vector<DropRectPoly> &dropRects, std::vector<ResizeRectPoly> &resizeRects)
@@ -2856,6 +2856,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
         /* Add resize rect */
         if (child != children.front())
         {
+            // TODO: create default ResizeRect width = 8, that you can divide by 2 and subtract to center the handle, instead of -4
             QRect r = isVertical
                           ? QRect(nodesRectF.left(),
                                   childRect.top() - 4,
@@ -2876,7 +2877,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
 void SplitContainer::NodeContainer::resetFlexWeights()
 {
     for (qreal &flex : this->flexWeights_) {
-        flex = NodeContainer::defaultFlex_;
+        flex = NodeContainer::DEFAULT_FLEX;
     }
 }
 
@@ -2956,7 +2957,7 @@ void SplitContainer::NodeContainer::insertSplit(Split *_split,
         container->children_.emplace(container->children_.begin() + index,
                                      std::make_shared<NodeData>(_split, container));
         container->flexWeights_.emplace(container->flexWeights_.begin() + index,
-                                        NodeContainer::defaultFlex_);
+                                        NodeContainer::DEFAULT_FLEX);
     };
 
     auto nestNode = [&insertNode](NodeContainer *container,
@@ -2973,7 +2974,7 @@ void SplitContainer::NodeContainer::insertSplit(Split *_split,
 
             container->axis_ = newAxis;
             children.emplace_back(std::move(clone));
-            flexWeights.emplace_back(NodeContainer::defaultFlex_);
+            flexWeights.emplace_back(NodeContainer::DEFAULT_FLEX);
             insertNode(container, 0);
         }
         // TODO: Better wording?
@@ -2992,7 +2993,7 @@ void SplitContainer::NodeContainer::insertSplit(Split *_split,
 
             /* Nest the new container in us by overwriting the old node position */
             children[index] = std::move(newContainer);
-            flexWeights[index] = NodeContainer::defaultFlex_;
+            flexWeights[index] = NodeContainer::DEFAULT_FLEX;
         }
     };
 
@@ -3248,20 +3249,13 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *event)
     qreal &neighborFlex = *this->containerView_.neighborFlexRegister();
     const qreal totalFlex = sourceFlex + neighborFlex;
 
-    /* Move handle */
-    // TODO: create default ResizeRect width, that you can divide by 2 and subtract to center the handle, instead of -4
+    /* Resize splits and move this handle */
     if (this->vertical_)
     {
         const qreal newNeighborYBorder = (mousePoint.y() - topLeft.y());
         neighborFlex = totalFlex *
                        (newNeighborYBorder / (bottomRight.y() - topLeft.y()));
         sourceFlex = totalFlex - neighborFlex;
-
-        this->parent_->layoutPoly();
-
-        // NOTE: this is duplicate code, since the new position is set in layout
-        // TODO: remove
-        // this->move(this->x(), int(newNeighborYBorder - 4));
     }
     else
     {
@@ -3269,13 +3263,11 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *event)
         neighborFlex = totalFlex *
                        (newNeighborXBorder / (bottomRight.x() - topLeft.x()));
         sourceFlex = totalFlex - neighborFlex;
-
-        this->parent_->layoutPoly();
-
-        // NOTE: this is duplicate code, since the new position is set in layout
-        // TODO: remove
-        // this->move(int(newNeighborXBorder - 4), this->y());
     }
+
+    // No need to this->move(). Call layout() to dynamically resize our splits.
+    // And the new position will be set in layout().
+    this->parent_->layoutPoly();
 }
 
 void SplitContainer::ResizeHandlePoly::mousePressEvent(QMouseEvent *event)
