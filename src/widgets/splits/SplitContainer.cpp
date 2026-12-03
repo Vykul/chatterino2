@@ -2438,10 +2438,6 @@ bool SplitContainer::NodeContainer::isOrContainsNode(NodeBase *_node)
 void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _direction)
 {
     auto &children = this->children_;
-
-    // auto newNode = std::make_shared<NodeData>(_split, this);
-    // newNode->geometry_ = QRectF(0, 0, width, height);
-
     if (children.empty()) {
         children.emplace_back(std::make_shared<NodeData>(_split, this));
         this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
@@ -2490,29 +2486,26 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
 void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _direction, NodeBase* relNode)
 {
     auto &children = this->children_;
-
-    // auto newNode = std::make_shared<NodeData>(_split, this);
-    // newNode->geometry_ = QRectF(0, 0, width, height);
-
     if (children.empty()) {
         children.emplace_back(std::make_shared<NodeData>(_split, this));
         this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
+        return;
     }
-    else {
-        if (children.size() == 1) {
-            this->setAxis(_direction);
-        }
 
-        unsigned int relNodeIndex = 0;
-        for (auto &node : children) {
-            if (relNode == node.get()) {
-                break;
-            }
-            ++relNodeIndex;
-        }
-        // TODO: move this into if condition
-        this->insertSplit(_split, relNodeIndex, _direction);
+    // TODO: move after insertSplit, and change to == 2; or move to insertSplit
+    if (children.size() == 1) {
+        this->setAxis(_direction);
     }
+
+    unsigned int relNodeIndex = 0;
+    for (auto &node : children) {
+        if (relNode == node.get()) {
+            break;
+        }
+        ++relNodeIndex;
+    }
+    // TODO: move this into if condition
+    this->insertSplit(_split, relNodeIndex, _direction);
 }
 
 void SplitContainer::NodeContainer::flattenChild(NodeContainer *subcontainer)
@@ -2522,11 +2515,10 @@ void SplitContainer::NodeContainer::flattenChild(NodeContainer *subcontainer)
     });
     if (iter == this->children_.end() ||
         subcontainer->children_.size() != 1) {
-        // Return an invalid index
         return;
     }
     // Create a shared pointer to prevent subcontainer from being destroyed
-    // when reassigning my children.
+    // when reassigning our child through iterator.
     std::shared_ptr<NodeBase> anchor = *iter;
 
     size_t index = iter - this->children_.begin();
@@ -2542,26 +2534,26 @@ void SplitContainer::NodeContainer::flattenChild(NodeContainer *subcontainer)
 
 SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *_split)
 {
-    // TODO: children_.empty() (and parent == nullptr) are only valid for root; consider moving to SplitContainer call
     if (_split == nullptr || this->children_.empty()) {
-        return PositionPoly();
+        return {};
     }
 
     NodeBase *match = this->findNodeContainingSplit(_split);
     if (match == nullptr) {
-        return PositionPoly();
+        return {};
     }
 
-    // TODO: Maybe implement a findContainerContainingSplit() function?
     // TODO: Maybe create class methods to call on the instance, to separate contexts on code like this
     NodeContainer* container = match->parent_;
+    assert(container != nullptr);
+
     auto &children = container->children_;
     if (children.size() == 1) {
         children.pop_back();
         container->flexWeights_.pop_back();
 
-        // Parameterized constructor called to show intent
-        return PositionPoly(nullptr, DEFAULT_SPLIT_DIRECTION);
+        // Parameterized initializer list to document intent
+        return {nullptr, DEFAULT_SPLIT_DIRECTION};
     }
 
     PositionPoly position;
@@ -2711,32 +2703,14 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
 
     this->geometry_ = allottedArea;
     this->clamp();
-
-    // TODO: check if scale is 0, then hide everything?
-    const qreal minSize(48 * _scale);
     const bool isVertical = this->isVertical();
 
-    // NOTE: Shouldn't the minimum be 1? and cant i just do children.size()?
-    const qreal totalFlex = std::max<qreal>(0.0001, this->getChildrensTotalFlex());
-
-    qreal totalSize = 0;
-    for (const auto &childFlex : this->flexWeights_) {
-        // TODO: remove this int-cast truncation bug; using to mirror old structure code
-        totalSize = int(totalSize) + std::max<qreal>(this->getSize(isVertical) /
-                                         std::max<qreal>(0.0001, totalFlex) *
-                                         childFlex,
-                                     minSize);
-    }
-    // NOTE: shouldn't be needed if minSize is const and not 0; standardize minSize
-    totalSize = std::max<qreal>(0.0001, totalSize);
-
-    const qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
-
     // Work with a QRectF copy to use right() and bottom(); these functions differ in QRect
-    // Nodes rect does not contain this container's drop rects
+    // Nodes rect does not contain this container's outer-boundary drop rects
     QRectF nodesRectF = this->geometry_;
     if (addSpacing)
     {
+        // TODO: maybe remove this and revert to using QRectF::toRect() to emplace
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
         const qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
                                                     qreal(_scale * 24)));
@@ -2744,7 +2718,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
         /* Create outer-boundary DropRects for this container */
         if (isVertical)
         {
-            // Left DropRect
+            // Left
             containerDropRects.emplace_back(
                 QRect(nodesRectF.left(),
                       nodesRectF.top(),
@@ -2752,7 +2726,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
                       nodesRectF.height()),
                 PositionPoly(this, SplitDirection::Left));
 
-            // Right DropRect
+            // Right
             containerDropRects.emplace_back(
                 QRect(nodesRectF.right() - offset,
                       nodesRectF.top(),
@@ -2766,7 +2740,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
         }
         else
         {
-            // Above DropRect
+            // Above
             containerDropRects.emplace_back(
                 QRect(nodesRectF.left(),
                       nodesRectF.top(),
@@ -2774,7 +2748,7 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
                       offset),
                 PositionPoly(this, SplitDirection::Above));
 
-            // Below DropRect
+            // Below
             containerDropRects.emplace_back(
                 QRect(nodesRectF.left(),
                       nodesRectF.bottom() - offset,
@@ -2790,12 +2764,28 @@ void SplitContainer::NodeContainer::layout(const bool addSpacing, const QRect &a
 
     /* Layout our children */
     QRect childRect = nodesRectF.toRect();
+    // NOTE: Shouldn't the minimum be 1? and cant i just do children.size()?
+    const qreal totalFlex = std::max<qreal>(0.0001, this->getChildrensTotalFlex());
     const qreal defaultLength = (isVertical
-                                  ? nodesRectF.height()
-                                  : nodesRectF.width())
-                              / totalFlex;
-    auto pos = static_cast<int>(isVertical ? nodesRectF.top() : nodesRectF.left());
+                                     ? nodesRectF.height()
+                                     : nodesRectF.width())
+                                / totalFlex;
+    // TODO: check if scale is 0, then hide everything?
+    const qreal minSize(48 * _scale);
 
+    qreal totalSize = 0;
+    for (const auto &childFlex : this->flexWeights_) {
+        // TODO: remove this int-cast truncation bug; using to mirror old structure code
+        totalSize = int(totalSize) + std::max<qreal>(this->getSize(isVertical) /
+                                                         std::max<qreal>(0.0001, totalFlex) *
+                                                         childFlex,
+                                                     minSize);
+    }
+    // NOTE: shouldn't be needed if minSize is const and not 0; standardize minSize
+    totalSize = std::max<qreal>(0.0001, totalSize);
+    const qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
+
+    auto pos = static_cast<int>(isVertical ? nodesRectF.top() : nodesRectF.left());
     for (size_t i = 0; i < children.size(); ++i) {
         const auto &child = children.at(i);
         auto &childFlex = this->flexWeights_.at(i);
@@ -3238,8 +3228,8 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *event)
                             ? topLeft.y()
                             : (bottomRight.y() < globalPos.y() ? bottomRight.y()
                                                                : globalPos.y());
-
     const QPoint mousePoint(globalX, globalY);
+
     qreal &sourceFlex = *this->containerView_.sourceFlexRegister();
     qreal &neighborFlex = *this->containerView_.neighborFlexRegister();
     const qreal totalFlex = sourceFlex + neighborFlex;
