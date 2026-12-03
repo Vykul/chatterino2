@@ -244,7 +244,7 @@ void SplitContainer::insertSplit(Split *split, InsertOptions &&options)
     this->addSplit(split);
 }
 
-void SplitContainer::insertSplitPoly(Split *split, const InsertPosition pos, const std::optional<SplitDirection> _direction)
+void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition pos, const std::optional<SplitDirection> _direction)
 {
     if (split == nullptr) {
         return;
@@ -253,7 +253,7 @@ void SplitContainer::insertSplitPoly(Split *split, const InsertPosition pos, con
     NodeBase *relativeNode = nullptr;
     std::visit(
         [&relativeNode, rootNode = this->baseNodePoly_]
-        (auto &&arg) {
+        (const auto &arg) {
             using T = std::decay_t<decltype(arg)>;
             if constexpr (std::is_same_v<T, TreePosition::Root>) {
                 // Do nothing
@@ -274,22 +274,14 @@ void SplitContainer::insertSplitPoly(Split *split, const InsertPosition pos, con
 
     SplitDirection direction = _direction.value_or(DEFAULT_SPLIT_DIRECTION);
 
-    /* Default to insertion at root-level */
-    if (relativeNode == nullptr) {
+    /* Insert at root-level */
+    if (relativeNode == nullptr || relativeNode->parent_ == nullptr) {
         this->baseNodePoly_->appendSplit(split, direction);
     }
+    // The relative node is contained in a sub-container of root
     else {
-        /* relativeNode is contained in a sub-container of root (including itself) */
-        if (relativeNode->parent_) {
-            NodeContainer *container = relativeNode->parent_;
-            container->appendSplit(split, direction, relativeNode);
-        }
-        // TODO: do an explicit check rather than assuming only because parent is nullptr?
-        /* relativeNode is root; split out of bounds */
-        else {
-            // TODO: create a nestNode function?
-            this->baseNodePoly_->appendSplit(split, direction);
-        }
+        NodeContainer *container = relativeNode->parent_;
+        container->insertSplit(split, direction, relativeNode);
     }
 
     this->addSplit(split);
@@ -2432,58 +2424,7 @@ bool SplitContainer::NodeContainer::isOrContainsNode(NodeBase *_node)
                        });
 }
 
-// TODO: Centralize logic of appendSplit overloads?
-// Maybe remove this, since it will only ever be called on SplitContainer::baseNode_?
-// Create helper function that accepts a lambda?
-void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _direction)
-{
-    auto &children = this->children_;
-    if (children.empty()) {
-        children.emplace_back(std::make_shared<NodeData>(_split, this));
-        this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
-    }
-    else {
-        if (children.size() == 1) {
-            this->setAxis(_direction);
-        }
-
-        // "Index = 0" handles the head-bound direction case for each axis
-        unsigned int index = 0;
-        if (this->isVertical()) {
-            switch (_direction) {
-                case SplitDirection::Left:
-                case SplitDirection::Right: {
-                    // children[children.size()] or children.end() will be used as the entry point for outer-boundary splitting
-                    index = children.size();
-                    break;
-                }
-                case SplitDirection::Below: {
-                    index = children.size() - 1;
-                    break;
-                }
-            }
-        }
-        else {
-            switch (_direction) {
-                case SplitDirection::Above:
-                case SplitDirection::Below: {
-                    // children[children.size()] or children.end() will be used as the entry point for outer-boundary splitting
-                    index = children.size();
-                    break;
-                }
-                case SplitDirection::Right: {
-                    index = children.size() - 1;
-                    break;
-                }
-            }
-        }
-
-        this->insertSplit(_split, index, _direction);
-    }
-}
-
-// TODO: make relNode default nullptr, and use above logic if so?
-void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _direction, NodeBase* relNode)
+void SplitContainer::NodeContainer::appendSplit(Split *const _split, const SplitDirection _direction)
 {
     auto &children = this->children_;
     if (children.empty()) {
@@ -2492,20 +2433,46 @@ void SplitContainer::NodeContainer::appendSplit(Split *_split, SplitDirection _d
         return;
     }
 
-    // TODO: move after insertSplit, and change to == 2; or move to insertSplit
-    if (children.size() == 1) {
-        this->setAxis(_direction);
+    unsigned int index = 0;
+    if (this->isParallel(_direction)) {
+        // "Index = 0" handles the head-bound direction case for each axis
+        if (this->isVertical()) {
+            if (_direction == SplitDirection::Below) {
+                index = children.size() - 1;
+            }
+        }
+        else {
+            if (_direction == SplitDirection::Right) {
+                index = children.size() - 1;
+            }
+        }
+    }
+    else {
+        // children[children.size()] will be used as the entry point for outer-boundary splitting
+        index = children.size();
+    }
+
+    this->insertSplit(_split, _direction, index);
+}
+
+// TODO: make relNode default nullptr, and add appendSplit logic if so?
+void SplitContainer::NodeContainer::insertSplit(Split *const _split, const SplitDirection _direction, const NodeBase *const relNode)
+{
+    auto &children = this->children_;
+    if (children.empty()) {
+        children.emplace_back(std::make_shared<NodeData>(_split, this));
+        this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
+        return;
     }
 
     unsigned int relNodeIndex = 0;
-    for (auto &node : children) {
+    for (const auto &node : children) {
         if (relNode == node.get()) {
             break;
         }
         ++relNodeIndex;
     }
-    // TODO: move this into if condition
-    this->insertSplit(_split, relNodeIndex, _direction);
+    this->insertSplit(_split, _direction, relNodeIndex);
 }
 
 void SplitContainer::NodeContainer::flattenChild(NodeContainer *subcontainer)
@@ -2905,12 +2872,12 @@ void SplitContainer::NodeContainer::initializeFromDescriptor(const NodeDescripto
     }
 }
 
-void SplitContainer::NodeContainer::insertSplit(Split *_split,
-                                                unsigned int _index,
-                                                SplitDirection _direction)
+void SplitContainer::NodeContainer::insertSplit(Split *const _split,
+                                                const SplitDirection _direction,
+                                                const unsigned int _index)
 {
     /* Initialize locals */
-    auto insertNode = [_split, _direction](NodeContainer *container,
+    auto insertNode = [_split, _direction](NodeContainer *const container,
                                            unsigned int index) -> void {
         if (index >= container->children_.size()) {
             return;
@@ -2922,11 +2889,16 @@ void SplitContainer::NodeContainer::insertSplit(Split *_split,
                                      std::make_shared<NodeData>(_split, container));
         container->flexWeights_.emplace(container->flexWeights_.begin() + index,
                                         NodeContainer::DEFAULT_FLEX);
+
+        // Initialize container axis once it has multiple children
+        if (container->children_.size() == 2) {
+            container->setAxis(_direction);
+        }
     };
 
-    auto nestNode = [&insertNode](NodeContainer *container,
-                                  unsigned int index,
-                                  Axis newAxis) -> void {
+    auto nestNode = [&insertNode](NodeContainer *const container,
+                                  const unsigned int index,
+                                  const Axis newAxis) -> void {
         auto &children = container->children_;
         auto &flexWeights = container->flexWeights_;
 
@@ -2939,24 +2911,26 @@ void SplitContainer::NodeContainer::insertSplit(Split *_split,
             container->axis_ = newAxis;
             children.emplace_back(std::move(clone));
             flexWeights.emplace_back(NodeContainer::DEFAULT_FLEX);
+
             insertNode(container, 0);
         }
         // TODO: Better wording?
         // All valid indexes will be used for intra-split splitting
         else {
             /* Create a new container to hold the new split and the node being split from */
-            auto newContainer = std::make_shared<NodeContainer>(container);
-            newContainer->axis_ = newAxis;
+            auto subcontainer = std::make_shared<NodeContainer>(container);
+            subcontainer->axis_ = newAxis;
 
             auto &nodeToNest = children[index];
-            nodeToNest->parent_ = newContainer.get();
+            nodeToNest->parent_ = subcontainer.get();
 
-            newContainer->children_.emplace_back(std::move(nodeToNest));
-            newContainer->flexWeights_.emplace_back(std::move(flexWeights[index]));
-            insertNode(newContainer.get(), 0);
+            subcontainer->children_.emplace_back(std::move(nodeToNest));
+            subcontainer->flexWeights_.emplace_back(std::move(flexWeights[index]));
+
+            insertNode(subcontainer.get(), 0);
 
             /* Nest the new container in us by overwriting the old node position */
-            children[index] = std::move(newContainer);
+            children[index] = std::move(subcontainer);
             flexWeights[index] = NodeContainer::DEFAULT_FLEX;
         }
     };

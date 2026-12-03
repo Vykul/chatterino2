@@ -254,7 +254,7 @@ public:
         bool isOrContainsNode(NodeBase *_node) final;
 
         void appendSplit(Split *_split, SplitDirection _direction);
-        void appendSplit(Split *_split, SplitDirection _direction, NodeBase* relNode);
+        void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
         void flattenChild(NodeContainer *subcontainer);
         PositionPoly releaseSplit(Split *_split);
 
@@ -314,8 +314,8 @@ public:
 
 
         void insertSplit(Split *_split,
-                         unsigned int _index,
-                         SplitDirection _direction);
+                         SplitDirection _direction,
+                         unsigned int _index);
     };
 
     struct NodeData final : public NodeBase {
