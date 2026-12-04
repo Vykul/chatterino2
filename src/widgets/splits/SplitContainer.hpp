@@ -209,14 +209,14 @@ public:
         virtual bool isContainer() const = 0;
 
         // TODO: return an iterator to avoid having to search for its iter?
-        virtual NodeBase *findNodeContainingSplit(Split *_split) = 0;
-        virtual bool isOrContainsNode(NodeBase *_node);
+        virtual NodeBase *findNodeContainingSplit(const Split *_split) = 0;
+        virtual bool isOrContainsNode(const NodeBase *_node) const;
 
         virtual void focusSplit() const = 0;
-        virtual qreal getSize(bool _isVertical) = 0;
-        virtual void layout(const bool addSpacing,
-                            const QRect &allottedArea,
-                            const float _scale,
+        virtual qreal getSize(bool _isVertical) const = 0;
+        virtual void layout(const QRect &allottedArea,
+                            float _scale,
+                            bool addSpacing,
                             std::vector<DropRectPoly> &containerDropRects,
                             std::vector<DropRectPoly> &splitDropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
@@ -240,18 +240,18 @@ public:
 
         enum class Axis : bool { Horizontal, Vertical };
 
-        const std::vector<std::shared_ptr<NodeBase>> &getChildren();
-        std::vector<qreal> &getFlexWeights();
-        qreal getChildrensTotalFlex();
+        const std::vector<std::shared_ptr<NodeBase>> &getChildren() const;
+        std::vector<qreal> &getFlexWeights(); // TODO: remove; unused
+        qreal getChildrensTotalFlex() const;
         bool isContainer() const final;
-        bool isParallel(const SplitDirection &direction);
-        bool isVertical();
-        std::optional<ContainerResizeView> createResizeView(const size_t _nodeIndex);
+        bool isParallel(const SplitDirection direction) const;
+        bool isVertical() const;
+        std::optional<const ContainerResizeView> createResizeView(const size_t _nodeIndex);
 
-        void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes);
+        void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const;
 
-        NodeBase *findNodeContainingSplit(Split *_split) final;
-        bool isOrContainsNode(NodeBase *_node) final;
+        NodeBase *findNodeContainingSplit(const Split *_split) final;
+        bool isOrContainsNode(const NodeBase *_node) const final;
 
         void appendSplit(Split *_split, SplitDirection _direction);
         void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
@@ -261,10 +261,10 @@ public:
         // Clamps the flex values ensuring they're never below 0
         void clamp();
         void focusSplit() const final;
-        qreal getSize(bool _isVertical) final;
-        void layout(const bool addSpacing,
-                    const QRect &allottedArea,
-                    const float _scale,
+        qreal getSize(bool _isVertical) const final;
+        void layout(const QRect &allottedArea,
+                    float _scale,
+                    bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
@@ -324,13 +324,13 @@ public:
 
         Split *getSplit() const;
         bool isContainer() const final;
-        NodeBase *findNodeContainingSplit(Split *_split) final;
+        NodeBase *findNodeContainingSplit(const Split *_split) final;
 
-        qreal getSize(bool _isVertical) final;
+        qreal getSize(bool _isVertical) const final;
         void focusSplit() const final;
-        void layout(const bool addSpacing,
-                    const QRect &allottedArea,
-                    const float _scale,
+        void layout(const QRect &allottedArea,
+                    float _scale,
+                    bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
