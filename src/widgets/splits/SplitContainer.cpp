@@ -244,15 +244,16 @@ void SplitContainer::insertSplit(Split *split, InsertOptions &&options)
     this->addSplit(split);
 }
 
-void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition pos, const std::optional<SplitDirection> _direction)
+void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition pos)
 {
     if (split == nullptr) {
         return;
     }
 
     NodeBase *relativeNode = nullptr;
+    std::optional<SplitDirection> directionOpt = std::nullopt;
     std::visit(
-        [&relativeNode, rootNode = this->baseNodePoly_]
+        [&relativeNode, &directionOpt, rootNode = this->baseNodePoly_]
         (const auto &arg) {
             using T = std::decay_t<decltype(arg)>;
             if constexpr (std::is_same_v<T, TreePosition::Root>) {
@@ -269,10 +270,12 @@ void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition po
                     relativeNode = rootNode->findNodeContainingSplit(arg.split);
                 }
             }
+
+            directionOpt = arg.direction;
         },
         pos);
 
-    SplitDirection direction = _direction.value_or(DEFAULT_SPLIT_DIRECTION);
+    SplitDirection direction = directionOpt.value_or(DEFAULT_SPLIT_DIRECTION);
 
     /* Insert at root-level */
     if (relativeNode == nullptr || relativeNode->parent_ == nullptr) {
@@ -388,7 +391,7 @@ void SplitContainer::addSplit(Split *split)
         split->insertSplitRequested, [this](SplitDirection dir, Split *parent) {
             Split *s = new Split(this);
             this->testingPolyMode_
-                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{parent}, dir)
+                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, parent})
                 : this->insertSplit(s, { .relativeSplit = parent,
                                          .direction = dir, });
         });
@@ -968,8 +971,10 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
                 {
                     Split* s = new Split(this);
                     this->insertSplitPoly(s,
-                                          TreePosition::RelativeNode{it->position.relativeNode_},
-                                          it->position.direction_);
+                                          TreePosition::RelativeNode{
+                                              {it->position.direction_},
+                                              it->position.relativeNode_
+                                          });
                 }
             }
             else {
@@ -3120,7 +3125,10 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *event)
     }
 
     // TODO: insertSplit return ref to node?
-    this->parent_->insertSplitPoly(draggedSplit, TreePosition::RelativeNode{position->relativeNode_}, position->direction_);
+    this->parent_->insertSplitPoly(draggedSplit, TreePosition::RelativeNode{
+                                                     {position->direction_},
+                                                     position->relativeNode_
+                                                 });
     this->parent_->setSelected(draggedSplit);
     event->acceptProposedAction();
 

@@ -244,9 +244,9 @@ public:
         std::vector<qreal> &getFlexWeights(); // TODO: remove; unused
         qreal getChildrensTotalFlex() const;
         bool isContainer() const final;
-        bool isParallel(const SplitDirection direction) const;
+        bool isParallel(SplitDirection direction) const;
         bool isVertical() const;
-        std::optional<const ContainerResizeView> createResizeView(const size_t _nodeIndex);
+        std::optional<const ContainerResizeView> createResizeView(size_t _nodeIndex);
 
         void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const;
 
@@ -289,7 +289,7 @@ public:
         private:
             friend struct NodeContainer;
 
-            ContainerResizeView(NodeContainer *const _container, const size_t _nodeIndex, const QRect &_area);
+            ContainerResizeView(NodeContainer *_container, size_t _nodeIndex, const QRect &_area);
 
             // TODO: make these const if we can remove reusing memory for new handles in layout
             QRect effectiveArea_;
@@ -460,14 +460,21 @@ public:
     };
 
     struct TreePosition {
-        struct Root {
+    private:
+        struct DirectionalPositionBase {
+            std::optional<SplitDirection> direction{std::nullopt};
+        };
+
+    public:
+        // TODO: change inheritance to protected or private
+        struct Root final : public DirectionalPositionBase {
         };
         // TODO: make these const members with constructors? These are only really used in place without modification,
         //       same as PositionPoly
-        struct RelativeNode {
+        struct RelativeNode final : public DirectionalPositionBase {
             NodeBase *node{nullptr};
         };
-        struct RelativeSplit {
+        struct RelativeSplit final : public DirectionalPositionBase {
             Split *split{nullptr};
         };
     };
@@ -487,8 +494,7 @@ public:
     // TODO: constify split
     // TODO: set default of pos to TreePosition::Root{}
     void insertSplitPoly(Split *split,
-                         const InsertPosition pos,
-                         const std::optional<SplitDirection> _direction = std::nullopt);
+                         InsertPosition pos);
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;

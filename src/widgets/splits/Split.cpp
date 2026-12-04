@@ -1295,8 +1295,10 @@ void Split::drag()
         {
             // The split wasn't dropped in a valid spot, return it to its original position
             container->insertSplitPoly(this,
-                                       SplitContainer::TreePosition::RelativeNode{originalLocationPoly.getRelativeNode()},
-                                       originalLocationPoly.getDirection());
+                                       SplitContainer::TreePosition::RelativeNode{
+                                           {originalLocationPoly.getDirection()},
+                                           originalLocationPoly.getRelativeNode()
+                                       });
         }
     }
     else {
