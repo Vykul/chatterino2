@@ -260,14 +260,14 @@ void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition po
                 // Do nothing
             }
             else if constexpr (std::is_same_v<T, TreePosition::RelativeNode>) {
-                if (arg.node && arg.node->parent_) {
-                    assert(rootNode->isOrContainsNode(arg.node));
-                    relativeNode = arg.node;
+                if (arg.node_ && arg.node_->parent_) {
+                    assert(rootNode->isOrContainsNode(arg.node_));
+                    relativeNode = arg.node_;
                 }
             }
             else if constexpr (std::is_same_v<T, TreePosition::RelativeSplit>) {
-                if (arg.split) {
-                    relativeNode = rootNode->findNodeContainingSplit(arg.split);
+                if (arg.split_) {
+                    relativeNode = rootNode->findNodeContainingSplit(arg.split_);
                 }
             }
 
@@ -475,7 +475,7 @@ SplitContainer::Position SplitContainer::releaseSplit(Split *split)
     return position;
 }
 
-SplitContainer::PositionPoly SplitContainer::releaseSplitPoly(Split *split)
+SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *split)
 {
     assertInGuiThread();
 
@@ -486,7 +486,7 @@ SplitContainer::PositionPoly SplitContainer::releaseSplitPoly(Split *split)
         std::find(this->splits_.begin(), this->splits_.end(), split));
     split->setParent(nullptr); // TODO: Should this be moved to deleteSplit before deleteLater() is called?
 
-    PositionPoly position = this->baseNodePoly_->releaseSplit(split);
+    TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
     this->layoutPoly();
 
     if (this->splits_.empty())
@@ -833,7 +833,8 @@ void SplitContainer::layoutPoly()
         this->overlayPoly_.setRects({
             {
                 QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
-                PositionPoly(nullptr, DEFAULT_SPLIT_DIRECTION)
+                // TODO: somehow make this root for better clarity?
+                TreePosition::RelativeNode{{DEFAULT_SPLIT_DIRECTION}, nullptr}
             }
         });
 
@@ -970,11 +971,7 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
                 if (it != this->dropRectsPoly_.end())
                 {
                     Split* s = new Split(this);
-                    this->insertSplitPoly(s,
-                                          TreePosition::RelativeNode{
-                                              {it->position.direction_},
-                                              it->position.relativeNode_
-                                          });
+                    this->insertSplitPoly(s, it->position);
                 }
             }
             else {
@@ -2505,7 +2502,7 @@ void SplitContainer::NodeContainer::flattenChild(NodeContainer *const subcontain
     subcontainer->flexWeights_.clear();
 }
 
-SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *const _split)
+SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releaseSplit(Split *const _split)
 {
     if (_split == nullptr || this->children_.empty()) {
         return {};
@@ -2526,10 +2523,10 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
         container->flexWeights_.pop_back();
 
         // Parameterized initializer list to document intent
-        return {nullptr, DEFAULT_SPLIT_DIRECTION};
+        return {{DEFAULT_SPLIT_DIRECTION}, nullptr};
     }
 
-    PositionPoly position;
+    TreePosition::RelativeNode position;
     auto &flexWeights = container->flexWeights_;
     auto iter = std::find_if(children.begin(), children.end(), [match](auto &node) {
         return match == node.get();
@@ -2550,7 +2547,7 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
         bool newContainerIsVertical = false;
         /* Container is a subcontainer. Delegate to its parent. */
         if (auto *supercontainer = container->parent_) {
-            position.relativeNode_ = children.back().get();
+            position.node_ = children.back().get();
             newContainerIsVertical = supercontainer->isVertical();
 
             supercontainer->flattenChild(container);
@@ -2584,7 +2581,7 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
                 }
 
                 newContainerIsVertical = container->isVertical();
-                position.relativeNode_ = container;
+                position.node_ = container;
 
                 /* Set state of subcontainer */
                 // TODO: If children is changed to unique_ptr, can probably remove this block.
@@ -2598,12 +2595,12 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
             }
         }
         if (splitIsTail) {
-            position.direction_ = newContainerIsVertical
+            position.direction = newContainerIsVertical
             ? SplitDirection::Right
             : SplitDirection::Below;
         }
         else {
-            position.direction_ = newContainerIsVertical
+            position.direction = newContainerIsVertical
             ? SplitDirection::Left
             : SplitDirection::Above;
         }
@@ -2614,16 +2611,17 @@ SplitContainer::PositionPoly SplitContainer::NodeContainer::releaseSplit(Split *
         if (splitIsTail) {
             children.pop_back();
             flexWeights.pop_back();
-            position.direction_ = container->isVertical()
+            position.direction = container->isVertical()
                                       ? SplitDirection::Below
                                       : SplitDirection::Right;
-            position.relativeNode_ = children.back().get();
+            position.node_ = children.back().get();
         }
         else {
-            position.direction_ = container->isVertical()
+            position.direction = container->isVertical()
                                       ? SplitDirection::Above
                                       : SplitDirection::Left;
-            position.relativeNode_ = (iter + 1)->get();
+            // TODO: use std::next
+            position.node_ = (iter + 1)->get();
             unsigned int index = iter - children.begin();
             children.erase(iter);
             flexWeights.erase(flexWeights.begin() + index);
@@ -2697,7 +2695,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                       nodesRectF.top(),
                       offset,
                       nodesRectF.height()),
-                PositionPoly(this, SplitDirection::Left));
+                TreePosition::RelativeNode{{SplitDirection::Left}, this});
 
             // Right
             containerDropRects.emplace_back(
@@ -2705,7 +2703,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                       nodesRectF.top(),
                       offset,
                       nodesRectF.height()),
-                PositionPoly(this, SplitDirection::Right));
+                TreePosition::RelativeNode{{SplitDirection::Right}, this});
 
             /* Shrink child rect to fit within our outer-boundary DropRects */
             nodesRectF.setLeft(nodesRectF.left() + offset);
@@ -2719,7 +2717,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                       nodesRectF.top(),
                       nodesRectF.width(),
                       offset),
-                PositionPoly(this, SplitDirection::Above));
+                TreePosition::RelativeNode{{SplitDirection::Above}, this});
 
             // Below
             containerDropRects.emplace_back(
@@ -2727,7 +2725,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                       nodesRectF.bottom() - offset,
                       nodesRectF.width(),
                       offset),
-                PositionPoly(this, SplitDirection::Below));
+                TreePosition::RelativeNode{{SplitDirection::Below}, this});
 
             /* Shrink nodes rect to fit between our outer-boundary DropRects */
             nodesRectF.setTop(nodesRectF.top() + offset);
@@ -3031,19 +3029,22 @@ void SplitContainer::NodeData::layout(const QRect &allottedArea, const float _sc
     // Left
     splitDropRects.emplace_back(
         QRect(g.left(), g.top(), g.width() / 3, g.height()),
-        PositionPoly(this, SplitDirection::Left));
+        TreePosition::RelativeNode{{SplitDirection::Left}, this});
+
     // Right
-    splitDropRects.emplace_back(QRect(g.right() - g.width() / 3, g.top(),
-                                 g.width() / 3, g.height()),
-                           PositionPoly(this, SplitDirection::Right));
+    splitDropRects.emplace_back(
+        QRect(g.right() - g.width() / 3, g.top(), g.width() / 3, g.height()),
+        TreePosition::RelativeNode{{SplitDirection::Right}, this});
+
     // Above
     splitDropRects.emplace_back(
         QRect(g.left(), g.top(), g.width(), g.height() / 2),
-        PositionPoly(this, SplitDirection::Above));
+        TreePosition::RelativeNode{{SplitDirection::Above}, this});
+
     // Below
-    splitDropRects.emplace_back(QRect(g.left(), g.bottom() - g.height() / 2,
-                                 g.width(), g.height() / 2),
-                           PositionPoly(this, SplitDirection::Below));
+    splitDropRects.emplace_back(
+        QRect(g.left(), g.bottom() - g.height() / 2, g.width(), g.height() / 2),
+        TreePosition::RelativeNode{{SplitDirection::Below}, this});
 }
 
 NodeDescriptorPoly SplitContainer::NodeData::buildDescriptor() const
@@ -3100,17 +3101,17 @@ void SplitContainer::DropOverlayPoly::dragLeaveEvent(QDragLeaveEvent * /*event*/
 
 void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *event)
 {
-    PositionPoly *position = nullptr;
+    std::optional<TreePosition::RelativeNode> positionOpt = std::nullopt;
     for (DropRectPoly &rect : this->rects_)
     {
         if (rect.rect.contains(this->mouseOverPoint_))
         {
-            position = &rect.position;
+            positionOpt = rect.position;
             break;
         }
     }
 
-    if (!position)
+    if (!positionOpt)
     {
         qCDebug(chatterinoWidget) << "No valid drop rectangle under cursor";
         return;
@@ -3125,10 +3126,7 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *event)
     }
 
     // TODO: insertSplit return ref to node?
-    this->parent_->insertSplitPoly(draggedSplit, TreePosition::RelativeNode{
-                                                     {position->direction_},
-                                                     position->relativeNode_
-                                                 });
+    this->parent_->insertSplitPoly(draggedSplit, positionOpt.value());
     this->parent_->setSelected(draggedSplit);
     event->acceptProposedAction();
 

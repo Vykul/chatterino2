@@ -43,6 +43,27 @@ public:
     struct NodeContainer;
     struct NodeData;
 
+    struct TreePosition {
+    private:
+        struct DirectionalPositionBase {
+            std::optional<SplitDirection> direction{std::nullopt};
+        };
+
+    public:
+        // TODO: change inheritance to protected or private?
+        struct Root final : public DirectionalPositionBase {
+        };
+        // TODO: make these const members with constructors? These are only really used in place without modification,
+        //       same as PositionPoly
+        struct RelativeNode final : public DirectionalPositionBase {
+            NodeBase *node_{nullptr};
+        };
+        struct RelativeSplit final : public DirectionalPositionBase {
+            Split *split_{nullptr};
+        };
+    };
+    using InsertPosition = std::variant<TreePosition::Root, TreePosition::RelativeNode, TreePosition::RelativeSplit>;
+
     struct Position final {
     private:
         Position() = default;
@@ -59,31 +80,6 @@ public:
         friend class SplitContainer;
     };
 
-    struct PositionPoly final {
-        // TODO: move to source file
-        NodeBase *getRelativeNode() const {
-            return this->relativeNode_;
-        }
-
-        SplitDirection getDirection() const {
-            return this->direction_;
-        }
-
-    private:
-        PositionPoly() = default;
-        PositionPoly(NodeBase *relativeNode, SplitDirection direction)
-            : relativeNode_(relativeNode)
-            , direction_(direction)
-        {
-        }
-
-        NodeBase *relativeNode_{nullptr};
-        SplitDirection direction_{DEFAULT_SPLIT_DIRECTION};
-
-        friend struct NodeBase;
-        friend class SplitContainer;
-    };
-
 private:
     struct DropRect final {
         QRect rect;
@@ -97,9 +93,9 @@ private:
     };
     struct DropRectPoly final {
         QRect rect;
-        PositionPoly position;
+        TreePosition::RelativeNode position;
 
-        DropRectPoly(const QRect &_rect, const PositionPoly &_position)
+        DropRectPoly(const QRect &_rect, const TreePosition::RelativeNode &_position)
             : rect(_rect)
             , position(_position)
         {
@@ -256,7 +252,7 @@ public:
         void appendSplit(Split *_split, SplitDirection _direction);
         void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
         void flattenChild(NodeContainer *subcontainer);
-        PositionPoly releaseSplit(Split *_split);
+        TreePosition::RelativeNode releaseSplit(Split *_split);
 
         // Clamps the flex values ensuring they're never below 0
         void clamp();
@@ -459,27 +455,6 @@ public:
         std::optional<SplitDirection> direction{};
     };
 
-    struct TreePosition {
-    private:
-        struct DirectionalPositionBase {
-            std::optional<SplitDirection> direction{std::nullopt};
-        };
-
-    public:
-        // TODO: change inheritance to protected or private
-        struct Root final : public DirectionalPositionBase {
-        };
-        // TODO: make these const members with constructors? These are only really used in place without modification,
-        //       same as PositionPoly
-        struct RelativeNode final : public DirectionalPositionBase {
-            NodeBase *node{nullptr};
-        };
-        struct RelativeSplit final : public DirectionalPositionBase {
-            Split *split{nullptr};
-        };
-    };
-    using InsertPosition = std::variant<TreePosition::Root, TreePosition::RelativeNode, TreePosition::RelativeSplit>;
-
     // Insert split into the base node of this container
     // Default values for each field must be specified due to these bugs:
     //  - https://bugs.llvm.org/show_bug.cgi?id=36684
@@ -499,7 +474,7 @@ public:
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;
     Position releaseSplit(Split *split);
-    PositionPoly releaseSplitPoly(Split *split);
+    TreePosition::RelativeNode releaseSplitPoly(Split *split);
 
     void deleteSplit(Split *split);
 

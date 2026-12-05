@@ -1282,7 +1282,7 @@ void Split::drag()
 
     // TODO: Can we just disable this split, then std::move it and re-enable it?
     if (container->isPolyMode()) {
-        auto originalLocationPoly = container->releaseSplitPoly(this);
+        auto originalPosition = container->releaseSplitPoly(this);
         auto *drag = new QDrag(this);
         auto *mimeData = new QMimeData;
 
@@ -1294,11 +1294,7 @@ void Split::drag()
         if (dragRes != Qt::MoveAction || drag->target() == nullptr)
         {
             // The split wasn't dropped in a valid spot, return it to its original position
-            container->insertSplitPoly(this,
-                                       SplitContainer::TreePosition::RelativeNode{
-                                           {originalLocationPoly.getDirection()},
-                                           originalLocationPoly.getRelativeNode()
-                                       });
+            container->insertSplitPoly(this, originalPosition);
         }
     }
     else {
