@@ -828,7 +828,7 @@ void SplitContainer::layoutPoly()
 
     if (this->splits_.empty())
     {
-        QRect g = this->rect();
+        const QRect g = this->rect();
         this->overlayPoly_.setRects({
             {
                 QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
@@ -1505,7 +1505,9 @@ void SplitContainer::refreshTabTitle()
         return;
     }
 
-    QString newTitle = "";
+    QString newTitle = this->testingPolyMode_
+                        ? "POLY_"
+                        : "";
     bool first = true;
 
     for (const auto &chatWidget : this->splits_)
@@ -1525,9 +1527,11 @@ void SplitContainer::refreshTabTitle()
         first = false;
     }
 
-    if (newTitle.isEmpty())
+    if (newTitle.isEmpty() || newTitle == "POLY_")
     {
-        newTitle = "empty";
+        newTitle = this->testingPolyMode_
+                    ? "POLY_empty"
+                    : "empty";
     }
 
     this->tab_->setDefaultTitle(newTitle);
@@ -1883,7 +1887,6 @@ void SplitContainer::Node::layout(bool addSpacing, float _scale,
 
             qreal totalFlex = std::max<qreal>(
                 0.0001, this->getChildrensTotalFlex(isVertical));
-            // TODO: Data loss from int-cast truncation per iteration
             qreal totalSize = std::accumulate(
                 this->children_.begin(), this->children_.end(), qreal(0),
                 [=, this](int val, const auto &node) {

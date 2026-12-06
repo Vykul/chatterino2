@@ -1281,6 +1281,9 @@ void Split::drag()
     startDraggingSplit();
 
     // TODO: Can we just disable this split, then std::move it and re-enable it?
+    //       Also, it would be nice if releaseSplit returned a save state,
+    //       so invalid drops would not delete the old state like the split's
+    //       flexWeight, or the container's preferred target, etc.
     if (container->isPolyMode()) {
         auto originalPosition = container->releaseSplitPoly(this);
         auto *drag = new QDrag(this);

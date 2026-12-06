@@ -878,6 +878,31 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
                 page->applyFromDescriptor(*tab.rootNode_);
             }
         }
+
+        for (const auto &tabPoly : windowData.tabsPoly_)
+        {
+            SplitContainer *page = window.getNotebook().addPage(false, true);
+
+            // set custom title
+            if (!tabPoly.customTitle_.isEmpty())
+            {
+                page->getTab()->setCustomTitle(tabPoly.customTitle_);
+            }
+
+            // selected
+            if (tabPoly.selected_)
+            {
+                window.getNotebook().select(page);
+            }
+
+            // highlighting on new messages
+            page->getTab()->setHighlightsEnabled(tabPoly.highlightsEnabled_);
+
+            if (tabPoly.rootNode_)
+            {
+                page->applyFromDescriptorPoly(*tabPoly.rootNode_);
+            }
+        }
         window.show();
 
         // Set window state

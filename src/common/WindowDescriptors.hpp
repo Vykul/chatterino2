@@ -151,6 +151,7 @@ struct WindowDescriptor {
     std::optional<size_t> popupID;
 
     std::vector<TabDescriptor> tabs_;
+    std::vector<TabDescriptorPoly> tabsPoly_;
 };
 
 class WindowLayout
