@@ -367,6 +367,9 @@ private:
     class DropOverlayPoly final : public QWidget
     {
     public:
+        static constexpr unsigned int RECT_HEIGHT_DIVISOR = 2;
+        static constexpr unsigned int RECT_WIDTH_DIVISOR = 3;
+
         pajlada::Signals::NoArgSignal dragEnded;
 
         DropOverlayPoly(SplitContainer *_parent = nullptr);
@@ -414,6 +417,10 @@ private:
     class ResizeHandlePoly final : public QWidget
     {
     public:
+        static constexpr unsigned int DEFAULT_WIDTH = 8;
+        // Used to center the handle along split borders
+        static constexpr unsigned int BORDER_OFFSET = DEFAULT_WIDTH / 2;
+
         ResizeHandlePoly(SplitContainer *_parent,
                          NodeContainer::ContainerResizeView _containerView,
                          QRect _rect);

@@ -109,17 +109,16 @@ SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
             this->isDragging_ = false;
             this->layoutPoly();
         });
-
-        this->overlayPoly_.hide();
     }
     else {
         this->signalHolder_.managedConnect(this->overlay_.dragEnded, [this]() {
             this->isDragging_ = false;
             this->layout();
         });
-
-        this->overlay_.hide();
     }
+    // Hide both overlays to disable crossing paint events between poly state
+    this->overlayPoly_.hide();
+    this->overlay_.hide();
 
     this->setMouseTracking(true);
     this->setAcceptDrops(true);
@@ -2791,16 +2790,16 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
         /* Add resize rect */
         if (child != children.front())
         {
-            // TODO: create default ResizeRect width = 8, that you can divide by 2 and subtract to center the handle, instead of -4
             QRect r = isVertical
                           ? QRect(nodesRectF.left(),
-                                  childRect.top() - 4,
+                                  childRect.top() - ResizeHandlePoly::BORDER_OFFSET,
                                   nodesRectF.width(),
-                                  8)
-                          : QRect(childRect.left() - 4,
+                                  ResizeHandlePoly::DEFAULT_WIDTH)
+                          : QRect(childRect.left() - ResizeHandlePoly::BORDER_OFFSET,
                                   nodesRectF.top(),
-                                  8,
+                                  ResizeHandlePoly::DEFAULT_WIDTH,
                                   nodesRectF.height());
+
             resizeRects.push_back(ResizeRectPoly(r, this, i, isVertical));
         }
 
@@ -3025,25 +3024,36 @@ void SplitContainer::NodeData::layout(const QRect &allottedArea, const float _sc
     /* Create intra-split drop rects for our split */
     const QRect &g = this->split_->geometry();
 
-    // TODO: Create standardized drop rect scale
     // Left
     splitDropRects.emplace_back(
-        QRect(g.left(), g.top(), g.width() / 3, g.height()),
+        QRect(g.left(),
+              g.top(),
+              g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR,
+              g.height()),
         TreePosition::RelativeNode{{SplitDirection::Left}, this});
 
     // Right
     splitDropRects.emplace_back(
-        QRect(g.right() - g.width() / 3, g.top(), g.width() / 3, g.height()),
+        QRect(g.right() - (g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR),
+              g.top(),
+              g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR,
+              g.height()),
         TreePosition::RelativeNode{{SplitDirection::Right}, this});
 
     // Above
     splitDropRects.emplace_back(
-        QRect(g.left(), g.top(), g.width(), g.height() / 2),
+        QRect(g.left(),
+              g.top(),
+              g.width(),
+              g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Above}, this});
 
     // Below
     splitDropRects.emplace_back(
-        QRect(g.left(), g.bottom() - g.height() / 2, g.width(), g.height() / 2),
+        QRect(g.left(),
+              g.bottom() - (g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
+              g.width(),
+              g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Below}, this});
 }
 
