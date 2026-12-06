@@ -2330,11 +2330,6 @@ SplitContainer::NodeContainer::NodeContainer(NodeContainer &&other) noexcept
     other.flexWeights_.clear();
 }
 
-std::vector<qreal> &SplitContainer::NodeContainer::getFlexWeights()
-{
-    return this->flexWeights_;
-}
-
 const std::vector<std::shared_ptr<SplitContainer::NodeBase>> &SplitContainer::NodeContainer::getChildren() const
 {
     return this->children_;

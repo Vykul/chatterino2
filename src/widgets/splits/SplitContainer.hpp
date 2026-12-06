@@ -203,13 +203,11 @@ public:
 
         NodeContainer *getParent() const;
         virtual bool isContainer() const = 0;
-
-        // TODO: return an iterator to avoid having to search for its iter?
-        virtual NodeBase *findNodeContainingSplit(const Split *_split) = 0;
         virtual bool isOrContainsNode(const NodeBase *_node) const;
 
+        virtual NodeBase *findNodeContainingSplit(const Split *_split) = 0;
+
         virtual void focusSplit() const = 0;
-        virtual qreal getSize(bool _isVertical) const = 0;
         virtual void layout(const QRect &allottedArea,
                             float _scale,
                             bool addSpacing,
@@ -219,6 +217,9 @@ public:
 
         virtual NodeDescriptorPoly buildDescriptor() const = 0;
         virtual void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) = 0;
+
+    protected:
+        virtual qreal getSize(bool _isVertical) const = 0;
 
     private:
         QRect geometry_;
@@ -230,34 +231,26 @@ public:
     struct NodeContainer final : public NodeBase {
         struct ContainerResizeView;
 
+        enum class Axis : bool { Horizontal, Vertical };
+
         NodeContainer();
         NodeContainer(NodeContainer *_parent);
         NodeContainer(NodeContainer &&other) noexcept;
 
-        enum class Axis : bool { Horizontal, Vertical };
-
         const std::vector<std::shared_ptr<NodeBase>> &getChildren() const;
-        std::vector<qreal> &getFlexWeights(); // TODO: remove; unused
-        qreal getChildrensTotalFlex() const;
         bool isContainer() const final;
+        bool isOrContainsNode(const NodeBase *_node) const final;
         bool isParallel(SplitDirection direction) const;
         bool isVertical() const;
-        std::optional<const ContainerResizeView> createResizeView(size_t _nodeIndex);
 
         void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const;
-
         NodeBase *findNodeContainingSplit(const Split *_split) final;
-        bool isOrContainsNode(const NodeBase *_node) const final;
 
         void appendSplit(Split *_split, SplitDirection _direction);
         void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
-        void flattenChild(NodeContainer *subcontainer);
         TreePosition::RelativeNode releaseSplit(Split *_split);
 
-        // Clamps the flex values ensuring they're never below 0
-        void clamp();
         void focusSplit() const final;
-        qreal getSize(bool _isVertical) const final;
         void layout(const QRect &allottedArea,
                     float _scale,
                     bool addSpacing,
@@ -265,10 +258,38 @@ public:
                     std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
         void resetFlexWeights();
-        void setAxis(SplitDirection _direction);
 
         NodeDescriptorPoly buildDescriptor() const final;
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
+
+    protected:
+        qreal getSize(bool _isVertical) const final;
+
+    private:
+        friend class SplitContainer;
+
+        static constexpr qreal DEFAULT_FLEX = 1.0;
+
+        NodeBase *preferedFocusTarget_{};
+        Axis axis_{Axis::Horizontal};
+
+        // Parallel vectors
+        std::vector<std::shared_ptr<NodeBase>> children_;
+        std::vector<qreal> flexWeights_;
+
+        qreal getChildrensTotalFlex() const;
+
+        void insertSplit(Split *_split,
+                         SplitDirection _direction,
+                         unsigned int _index);
+        void flattenChild(NodeContainer *subcontainer);
+
+        // Clamps the flex values ensuring they're never below 0
+        void clamp();
+        void setAxis(SplitDirection _direction);
+
+    public:
+        std::optional<const ContainerResizeView> createResizeView(size_t _nodeIndex);
 
         struct ContainerResizeView {
             ContainerResizeView() = delete;
@@ -294,24 +315,6 @@ public:
             qreal* neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
             Axis axis_;
         };
-
-    private:
-        friend class SplitContainer;
-
-        static constexpr qreal DEFAULT_FLEX = 1.0;
-
-        NodeBase *preferedFocusTarget_{};
-        Axis axis_{Axis::Horizontal};
-
-        // Parallel vectors
-        std::vector<std::shared_ptr<NodeBase>> children_;
-        // TODO: Rename to flexes?
-        std::vector<qreal> flexWeights_;
-
-
-        void insertSplit(Split *_split,
-                         SplitDirection _direction,
-                         unsigned int _index);
     };
 
     struct NodeData final : public NodeBase {
@@ -320,9 +323,9 @@ public:
 
         Split *getSplit() const;
         bool isContainer() const final;
+
         NodeBase *findNodeContainingSplit(const Split *_split) final;
 
-        qreal getSize(bool _isVertical) const final;
         void focusSplit() const final;
         void layout(const QRect &allottedArea,
                     float _scale,
@@ -334,6 +337,9 @@ public:
         NodeDescriptorPoly buildDescriptor() const final;
         // TODO: change to an out vector of Split* and have SplitContainer add them in its own context.
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
+
+    protected:
+        qreal getSize(bool _isVertical) const final;
 
     private:
         friend class SplitContainer;
@@ -376,11 +382,11 @@ private:
         void setRects(std::vector<SplitContainer::DropRectPoly> _rects);
 
     protected:
-        void dragEnterEvent(QDragEnterEvent *event) override;
-        void dragMoveEvent(QDragMoveEvent *event) override;
-        void dragLeaveEvent(QDragLeaveEvent *event) override;
-        void dropEvent(QDropEvent *event) override;
-        void paintEvent(QPaintEvent *event) override;
+        void dragEnterEvent(QDragEnterEvent *event) final;
+        void dragMoveEvent(QDragMoveEvent *event) final;
+        void dragLeaveEvent(QDragLeaveEvent *event) final;
+        void dropEvent(QDropEvent *event) final;
+        void paintEvent(QPaintEvent *event) final;
 
     private:
         SplitContainer *parent_;
@@ -413,7 +419,7 @@ private:
         bool vertical_{};
         bool isMouseDown_ = false;
     };
-    // NOTE: This should handle the resize rects of a NodeContainer
+
     class ResizeHandlePoly final : public QWidget
     {
     public:
@@ -428,25 +434,27 @@ private:
         void setVertical(bool isVertical);
         void setContainerView(const NodeContainer::ContainerResizeView &containerView);
 
-        void mouseMoveEvent(QMouseEvent *event) override;
-        void mousePressEvent(QMouseEvent *event) override;
-        void mouseReleaseEvent(QMouseEvent *event) override;
-        void mouseDoubleClickEvent(QMouseEvent *event) override;
-        void paintEvent(QPaintEvent *event) override;
+    protected:
+        void mouseMoveEvent(QMouseEvent *event) final;
+        void mousePressEvent(QMouseEvent *event) final;
+        void mouseReleaseEvent(QMouseEvent *event) final;
+        void mouseDoubleClickEvent(QMouseEvent *event) final;
+        void paintEvent(QPaintEvent *event) final;
 
     private:
         friend class SplitContainer;
+
+        void resetFlex();
 
         NodeContainer::ContainerResizeView containerView_;
         SplitContainer *parent_{};
         bool isMouseDown_{false};
         bool vertical_{false}; // TODO: Make NodeContainer::Axis standard across SplitContainer?
                                //       Make a static isVertical function that takes an axis?
-
-        void resetFlex();
     };
 
 public:
+    // TODO: constify Notebook?
     SplitContainer(Notebook *parent, bool isPolyMode = false);
 
     Split *appendNewSplit(bool openChannelNameDialog);
