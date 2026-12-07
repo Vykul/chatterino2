@@ -379,7 +379,7 @@ private:
         pajlada::Signals::NoArgSignal dragEnded;
 
         DropOverlayPoly(SplitContainer *_parent = nullptr);
-        void setRects(std::vector<SplitContainer::DropRectPoly> _rects);
+        void setRects(std::vector<SplitContainer::DropRectPoly> &&_rects);
 
     protected:
         void dragEnterEvent(QDragEnterEvent *event) final;
