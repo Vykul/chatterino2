@@ -2483,7 +2483,7 @@ void SplitContainer::NodeContainer::insertSplit(Split *const _split, const Split
 // TODO: make subcontainer an r-value parameter to signal destruction?
 void SplitContainer::NodeContainer::flattenChild(NodeContainer *const subcontainer)
 {
-    auto iter = std::find_if(this->children_.begin(), this->children_.end(), [subcontainer](auto &node) {
+    const auto iter = std::ranges::find_if(this->children_, [subcontainer](const auto &node) {
         return subcontainer == node.get();
     });
     if (iter == this->children_.end() ||
@@ -2492,13 +2492,13 @@ void SplitContainer::NodeContainer::flattenChild(NodeContainer *const subcontain
     }
     // Create a shared pointer to prevent subcontainer from being destroyed
     // when reassigning our child through iterator.
-    std::shared_ptr<NodeBase> anchor = *iter;
+    const std::shared_ptr<NodeBase> anchor = *iter;
 
-    size_t index = iter - this->children_.begin();
+    /* Substitute subcontainer with its only child */
     *iter = std::move(subcontainer->children_.back());
-    this->children_[index]->parent_ = this;
-    this->flexWeights_[index] = std::move(subcontainer->flexWeights_.back());
+    (*iter)->parent_ = this;
 
+    // TODO: create move assignment to move this and remove anchor
     subcontainer->parent_ = nullptr;
     subcontainer->preferedFocusTarget_ = nullptr;
     subcontainer->children_.clear();
@@ -2511,32 +2511,31 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releas
         return {};
     }
 
-    NodeBase *match = this->findNodeContainingSplit(_split);
+    const NodeBase *const match = this->findNodeContainingSplit(_split);
     if (match == nullptr) {
         return {};
     }
 
     // TODO: Maybe create class methods to call on the instance, to separate contexts on code like this
     NodeContainer* container = match->parent_;
+    auto &flexWeights = container->flexWeights_;
     assert(container != nullptr);
 
     auto &children = container->children_;
     if (children.size() == 1) {
         children.pop_back();
-        container->flexWeights_.pop_back();
+        flexWeights.pop_back();
 
         // Parameterized initializer list to document intent
         return {{DEFAULT_SPLIT_DIRECTION}, nullptr};
     }
 
     TreePosition::RelativeNode position;
-    auto &flexWeights = container->flexWeights_;
-    auto iter = std::find_if(children.begin(), children.end(), [match](auto &node) {
+    const auto iter = std::ranges::find_if(children, [match](const auto &node) {
         return match == node.get();
     });
-    bool splitIsTail = iter == children.end() - 1;
+    const bool splitIsTail = iter == children.end() - 1;
 
-    /* Must flatten container after removing the split, if container is not root */
     if (children.size() == 2) {
         if (splitIsTail) {
             children.pop_back();
@@ -2548,7 +2547,8 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releas
         }
 
         bool newContainerIsVertical = false;
-        /* Container is a subcontainer. Delegate to its parent. */
+
+        /* Container is a subcontainer; must flatten container. Delegate to its parent. */
         if (auto *supercontainer = container->parent_) {
             position.node_ = children.back().get();
             newContainerIsVertical = supercontainer->isVertical();
@@ -2614,6 +2614,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releas
         if (splitIsTail) {
             children.pop_back();
             flexWeights.pop_back();
+
             position.direction = container->isVertical()
                                       ? SplitDirection::Below
                                       : SplitDirection::Right;
@@ -2623,9 +2624,9 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releas
             position.direction = container->isVertical()
                                       ? SplitDirection::Above
                                       : SplitDirection::Left;
-            // TODO: use std::next
-            position.node_ = (iter + 1)->get();
-            unsigned int index = iter - children.begin();
+            position.node_ = std::next(iter)->get();
+
+            const unsigned int index = iter - children.begin();
             children.erase(iter);
             flexWeights.erase(flexWeights.begin() + index);
         }
@@ -2932,13 +2933,12 @@ void SplitContainer::NodeContainer::insertSplit(Split *const _split,
             nodeToNest->parent_ = subcontainer.get();
 
             subcontainer->children_.emplace_back(std::move(nodeToNest));
-            subcontainer->flexWeights_.emplace_back(std::move(flexWeights[index]));
+            subcontainer->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
 
             insertNode(subcontainer.get(), 0);
 
             /* Nest the new container in us by overwriting the old node position */
             children[index] = std::move(subcontainer);
-            flexWeights[index] = NodeContainer::DEFAULT_FLEX;
         }
     };
 

@@ -561,6 +561,7 @@ private:
     static constexpr SplitDirection DEFAULT_SPLIT_DIRECTION = SplitDirection::Right;
 
     std::vector<DropRect> dropRects_;
+    // Used to draw appendage rects that are used by the split overlay and drop overlay
     std::vector<DropRectPoly> dropRectsPoly_;
 
     DropOverlay overlay_;
