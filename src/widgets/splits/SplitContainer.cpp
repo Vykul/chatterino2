@@ -164,11 +164,11 @@ void SplitContainer::resetMouseStatus()
     this->update();
 }
 
-Split *SplitContainer::appendNewSplit(bool openChannelNameDialog)
+Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
 {
     assertInGuiThread();
 
-    auto *split = new Split(this);
+    auto *const split = new Split(this);
 
     this->testingPolyMode_ ? this->insertSplitPoly(split, TreePosition::Root{}) : this->insertSplit(split);
 
@@ -274,7 +274,7 @@ void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition po
         },
         pos);
 
-    SplitDirection direction = directionOpt.value_or(DEFAULT_SPLIT_DIRECTION);
+    const auto direction = directionOpt.value_or(DEFAULT_SPLIT_DIRECTION);
 
     /* Insert at root-level */
     if (relativeNode == nullptr || relativeNode->parent_ == nullptr) {
@@ -282,7 +282,7 @@ void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition po
     }
     // The relative node is contained in a sub-container of root
     else {
-        NodeContainer *container = relativeNode->parent_;
+        NodeContainer *const container = relativeNode->parent_;
         container->insertSplit(split, direction, relativeNode);
     }
 
@@ -291,9 +291,8 @@ void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition po
 
 Split *SplitContainer::getSelectedSplit() const
 {
-    // safety check
-    if (std::find(this->splits_.begin(), this->splits_.end(),
-                  this->selected_) == this->splits_.end())
+    // Safety check
+    if (std::ranges::find(this->splits_, this->selected_) == this->splits_.end())
     {
         return nullptr;
     }
@@ -301,7 +300,7 @@ Split *SplitContainer::getSelectedSplit() const
     return this->selected_;
 }
 
-void SplitContainer::addSplit(Split *split)
+void SplitContainer::addSplit(Split *const split)
 {
     assertInGuiThread();
 
@@ -387,8 +386,8 @@ void SplitContainer::addSplit(Split *split)
 
     /* Intra-split splitting */
     conns.managedConnect(
-        split->insertSplitRequested, [this](SplitDirection dir, Split *parent) {
-            Split *s = new Split(this);
+        split->insertSplitRequested, [this](const SplitDirection dir, Split *const parent) {
+            auto *const s = new Split(this);
             this->testingPolyMode_
                 ? this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, parent})
                 : this->insertSplit(s, { .relativeSplit = parent,
@@ -398,11 +397,10 @@ void SplitContainer::addSplit(Split *split)
     this->testingPolyMode_ ? this->layoutPoly() : this->layout();
 }
 
-void SplitContainer::setSelected(Split *split)
+void SplitContainer::setSelected(Split *const split)
 {
-    // safety
-    if (std::find(this->splits_.begin(), this->splits_.end(), split) ==
-        this->splits_.end())
+    // Safety check
+    if (std::ranges::find(this->splits_, split) == this->splits_.end())
     {
         return;
     }
@@ -435,7 +433,7 @@ void SplitContainer::setPreferedTargetRecursive(Node *node)
     }
 }
 
-void SplitContainer::setPreferedTargetRecursivePoly(NodeBase *node)
+void SplitContainer::setPreferedTargetRecursivePoly(NodeBase *const node)
 {
     if (node->parent_ != nullptr)
     {
@@ -474,18 +472,18 @@ SplitContainer::Position SplitContainer::releaseSplit(Split *split)
     return position;
 }
 
-SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *split)
+SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *const split)
 {
     assertInGuiThread();
 
-    NodeBase *node = this->baseNodePoly_->findNodeContainingSplit(split);
+    const NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split);
     assert(node != nullptr);
 
-    this->splits_.erase(
-        std::find(this->splits_.begin(), this->splits_.end(), split));
+    // TODO: verify find does not return end() (undefined behavior)
+    this->splits_.erase(std::ranges::find(this->splits_, split));
     split->setParent(nullptr); // TODO: Should this be moved to deleteSplit before deleteLater() is called?
 
-    TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
+    const TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
     this->layoutPoly();
 
     if (this->splits_.empty())
@@ -505,7 +503,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Spli
     return position;
 }
 
-void SplitContainer::deleteSplit(Split *split)
+void SplitContainer::deleteSplit(Split *const split)
 {
     // Queue up save because: Split removed
     getApp()->getWindows()->queueSave();
@@ -523,12 +521,12 @@ void SplitContainer::deleteSplit(Split *split)
     }
 }
 
-void SplitContainer::selectNextSplit(SplitDirection direction)
+void SplitContainer::selectNextSplit(const SplitDirection direction)
 {
     assertInGuiThread();
 
     if (this->testingPolyMode_) {
-        if (NodeBase *nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
+        if (const NodeBase *const nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
             this->selectSplitRecursivePoly(nodePoly, direction);
         }
     }
@@ -588,9 +586,9 @@ void SplitContainer::selectSplitRecursive(Node *node, SplitDirection direction)
 }
 
 // TODO: maybe make this a nodebase function too? dont need to but maybe for consistency
-void SplitContainer::selectSplitRecursivePoly(NodeBase *node, SplitDirection direction)
+void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const SplitDirection direction)
 {
-    auto *container = node->getParent();
+    const auto *const container = node->getParent();
     if (container == nullptr) {
         return;
     }
@@ -599,7 +597,7 @@ void SplitContainer::selectSplitRecursivePoly(NodeBase *node, SplitDirection dir
     {
         const auto &children = container->children_;
 
-        auto nodeIter = std::ranges::find_if(
+        const auto nodeIter = std::ranges::find_if(
             children,
             // NOTE: overkill but want to test constifying everything; copy makes const pointer
             [n = static_cast<const NodeBase*>(node)]
@@ -696,24 +694,23 @@ Split *SplitContainer::getTopRightSplit(Node &node)
     return nullptr;
 }
 
-Split *SplitContainer::getTopRightSplitPoly(NodeContainer *container)
+Split *SplitContainer::getTopRightSplitPoly(const NodeContainer *const container)
 {
     assert(container != nullptr);
     if (container->children_.empty()) {
         return nullptr;
     }
 
-    NodeBase *topRightNode = container->isVertical()
+    const NodeBase *const topRightNode = container->isVertical()
                                  ? container->children_.front().get()
                                  : container->children_.back().get();
     if (topRightNode->isContainer()) {
-        return this->getTopRightSplitPoly(dynamic_cast<NodeContainer*>(topRightNode));
+        return this->getTopRightSplitPoly(dynamic_cast<const NodeContainer *>(topRightNode));
     }
-    else {
-        auto *topRightSplitNode = dynamic_cast<NodeData*>(topRightNode);
-        assert(topRightSplitNode != nullptr);
-        return topRightSplitNode->split_;
-    }
+
+    const auto *const topRightSplitNode = dynamic_cast<const NodeData *>(topRightNode);
+    assert(topRightSplitNode != nullptr);
+    return topRightSplitNode->split_;
 }
 
 void SplitContainer::layout()
@@ -842,7 +839,7 @@ void SplitContainer::layoutPoly()
     }
 
     /* Update top-right split */
-    auto *topRight = this->getTopRightSplitPoly(this->baseNodePoly_.get());
+    auto *const topRight = this->getTopRightSplitPoly(this->baseNodePoly_.get());
     if (this->topRight_)
     {
         this->topRight_->setIsTopRightSplit(false);
@@ -899,7 +896,7 @@ void SplitContainer::layoutPoly()
             handle->setGeometry(resizeRect.rect);
             handle->setVertical(resizeRect.isVertical);
 
-            if (auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
+            if (const auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
                 handle->setContainerView(containerView.value());
             }
 
@@ -962,13 +959,13 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
         else
         {
             if (this->testingPolyMode_) {
-                auto it = std::find_if(this->dropRectsPoly_.begin(), this->dropRectsPoly_.end(),
-                                       [event](DropRectPoly &rect) {
-                                           return rect.rect.contains(event->pos());
-                });
+                const auto it = std::ranges::find_if(this->dropRectsPoly_,
+                                                     [event](DropRectPoly &rect) {
+                                                         return rect.rect.contains(event->pos());
+                                                     });
                 if (it != this->dropRectsPoly_.end())
                 {
-                    Split* s = new Split(this);
+                    auto *const s = new Split(this);
                     this->insertSplitPoly(s, it->position);
                 }
             }
@@ -1013,15 +1010,16 @@ void SplitContainer::paintSplitBorder(Node *node, QPainter *painter)
     }
 }
 
-void SplitContainer::paintSplitBorderPoly(QPainter *painter)
+void SplitContainer::paintSplitBorderPoly(QPainter *const painter)
 {
     std::vector<std::shared_ptr<NodeBase>> splitNodes;
     splitNodes.reserve(this->splits_.size());
     this->baseNodePoly_->fetchSplitNodes(splitNodes);
 
     for (const auto &node : splitNodes) {
-        QRectF nodeRect = node->geometry_;
+        const QRectF nodeRect = node->geometry_;
         painter->setPen(this->theme->tabs.dividerLine);
+        // NOTE: can i add multiple rects to a single painter path?
         QPainterPath p = QPainterPath();
         p.addRect(nodeRect);
         painter->strokePath(p, painter->pen());
@@ -1044,7 +1042,8 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
 
         QString text = "Click to add a split";
 
-        auto *notebook = dynamic_cast<Notebook *>(this->parentWidget());
+        // TODO: move into conditional
+        const auto *const notebook = dynamic_cast<const Notebook *>(this->parentWidget());
 
         if (notebook != nullptr)
         {
@@ -1078,7 +1077,7 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         for (const DropRectPoly &dropRect : this->dropRectsPoly_)
         {
             QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
-            QColor background = getApp()->getThemes()->splits.dropTargetRect;
+            const QColor background = getApp()->getThemes()->splits.dropTargetRect;
 
             if (dropRect.rect.contains(this->mouseOverPoint_))
             {
@@ -1168,9 +1167,9 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         }
     }
 
-    auto accentColor = (QApplication::activeWindow() == this->window()
-                            ? this->theme->tabs.selected.backgrounds.regular
-                            : this->theme->tabs.selected.backgrounds.unfocused);
+    const auto accentColor = (QApplication::activeWindow() == this->window()
+                                  ? this->theme->tabs.selected.backgrounds.regular
+                                  : this->theme->tabs.selected.backgrounds.unfocused);
 
     painter.fillRect(0, 0, this->width(), 1, accentColor);
 }
@@ -1329,7 +1328,7 @@ void SplitContainer::popup()
     WindowManager::encodeTab(this, true, encodedTab);
 
     if (this->testingPolyMode_) {
-        TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
+        const TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
 
         // custom title
         if (!tab.customTitle_.isEmpty())
@@ -1518,7 +1517,7 @@ void SplitContainer::refreshTabTitle()
 
     for (const auto &chatWidget : this->splits_)
     {
-        auto channelName = chatWidget->getChannel()->getLocalizedName();
+        const auto channelName = chatWidget->getChannel()->getLocalizedName();
         if (channelName.isEmpty())
         {
             continue;
@@ -1569,7 +1568,7 @@ void SplitContainer::refreshTabLiveStatus()
 
     if (this->tab_->setLive(liveStatus) || this->tab_->setRerun(rerunStatus))
     {
-        auto *notebook = dynamic_cast<Notebook *>(this->parentWidget());
+        auto *const notebook = dynamic_cast<Notebook *>(this->parentWidget());
         if (notebook)
         {
             notebook->refresh();
@@ -2378,13 +2377,14 @@ bool SplitContainer::NodeContainer::isVertical() const
 std::optional<const SplitContainer::NodeContainer::ContainerResizeView> SplitContainer::NodeContainer::createResizeView(const size_t _nodeIndex)
 {
     if (_nodeIndex < this->children_.size() && _nodeIndex > 0) {
-        QRect sourceArea = this->children_[_nodeIndex]->geometry_;
-        QRect neighborArea = this->children_[_nodeIndex - 1]->geometry_;
+        const QRect sourceArea = this->children_[_nodeIndex]->geometry_;
+        const QRect neighborArea = this->children_[_nodeIndex - 1]->geometry_;
         return {{this, _nodeIndex, QRect(neighborArea.topLeft(), sourceArea.bottomRight())}};
     }
     return std::nullopt;
 }
 
+// TODO: rename parameter to splitNodes or nodes
 void SplitContainer::NodeContainer::fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const
 {
     // TODO: create virtual function to get split nodes?
@@ -2423,10 +2423,11 @@ bool SplitContainer::NodeContainer::isOrContainsNode(const NodeBase *const _node
         return true;
     }
 
-    return std::any_of(this->children_.begin(), this->children_.end(),
-                       [_node](const auto &n) {
-                           return n->isOrContainsNode(_node);
-                       });
+    return std::ranges::any_of(this->children_,
+                               // TODO: rename parameter
+                               [_node](const auto &n) {
+                                   return n->isOrContainsNode(_node);
+                               });
 }
 
 void SplitContainer::NodeContainer::appendSplit(Split *const _split, const SplitDirection _direction)
@@ -2672,7 +2673,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
 {
     const auto &children = this->children_;
 
-    if(children.empty()) {
+    if (children.empty()) {
         return;
     }
 
@@ -3072,7 +3073,7 @@ void SplitContainer::NodeData::initializeFromDescriptor(const NodeDescriptorPoly
     {
         const auto &splitNodeDescriptor = std::get<SplitNodeDescriptorPoly>(descriptor);
 
-        auto *split = new Split(splitOwner);
+        auto *const split = new Split(splitOwner);
         split->setChannel(splitNodeDescriptor.decodeChannel());
         split->setModerationMode(splitNodeDescriptor.moderationMode_);
         split->setFilters(splitNodeDescriptor.filters_);
@@ -3130,7 +3131,7 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *const event)
         return;
     }
 
-    auto *draggedSplit = dynamic_cast<Split *>(event->source());
+    auto *const draggedSplit = dynamic_cast<Split *>(event->source());
     if (!draggedSplit)
     {
         qCDebug(chatterinoWidget)

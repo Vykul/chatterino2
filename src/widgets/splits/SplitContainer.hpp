@@ -192,7 +192,7 @@ public:
 
 
 
-
+    // TODO: scope internal structure of SplitContainer as private?
     struct NodeBase : public std::enable_shared_from_this<NodeBase> {
     protected:
         NodeBase();
@@ -540,7 +540,7 @@ private:
     void layoutPoly();
 
     void selectSplitRecursive(Node *node, SplitDirection direction);
-    void selectSplitRecursivePoly(NodeBase *node, SplitDirection direction);
+    void selectSplitRecursivePoly(const NodeBase *node, SplitDirection direction);
 
     void focusSplitRecursive(Node *node);
 
@@ -553,7 +553,7 @@ private:
     void addSplit(Split *split);
 
     Split *getTopRightSplit(Node &node);
-    Split *getTopRightSplitPoly(NodeContainer *container);
+    Split *getTopRightSplitPoly(const NodeContainer *container);
 
     void refreshTabTitle();
     void refreshTabLiveStatus();
