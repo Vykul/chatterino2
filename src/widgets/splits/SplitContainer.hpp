@@ -486,7 +486,7 @@ public:
 
     // TODO: set default of pos to TreePosition::Root{}
     void insertSplitPoly(Split *split,
-                         InsertPosition pos);
+                         InsertPosition pos = TreePosition::Root{{std::nullopt}});
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;

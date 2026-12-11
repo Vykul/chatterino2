@@ -550,14 +550,24 @@ void Window::addShortcuts()
              }
              if (!splitContainer)
              {
+                 // TODO: cannot reopen poly mode tab; either add to NotebookTab, or
+                 //       resolve after removing old structure
                  splitContainer = this->notebook_->getOrAddSelectedPage();
              }
              Split *split = new Split(splitContainer);
              split->setChannel(
                  getApp()->getTwitch()->getOrAddChannel(si.channelName));
              split->setFilters(si.filters);
-             splitContainer->insertSplit(split);
+
+             if (splitContainer->isPolyMode()) {
+                 splitContainer->insertSplitPoly(split);
+             }
+             else {
+                 splitContainer->insertSplit(split);
+             }
+
              splitContainer->setSelected(split);
+
              this->notebook_->select(splitContainer);
              return "";
          }},

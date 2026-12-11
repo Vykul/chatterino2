@@ -170,7 +170,7 @@ Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
 
     auto *const split = new Split(this);
 
-    this->testingPolyMode_ ? this->insertSplitPoly(split, TreePosition::Root{}) : this->insertSplit(split);
+    this->testingPolyMode_ ? this->insertSplitPoly(split) : this->insertSplit(split);
 
     if (openChannelNameDialog)
     {
@@ -1047,7 +1047,6 @@ void SplitContainer::paintSplitBordersPoly(QPainter *const painter) const
 
 void SplitContainer::paintEvent(QPaintEvent * /*event*/)
 {
-
     QPainter painter(this);
 
     if (this->splits_.empty())
