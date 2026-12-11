@@ -338,7 +338,6 @@ public:
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
         NodeDescriptorPoly buildDescriptor() const final;
-        // TODO: change to an out vector of Split* and have SplitContainer add them in its own context.
         void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
 
     protected:

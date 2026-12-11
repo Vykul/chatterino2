@@ -1072,20 +1072,52 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         const QColor background = getApp()->getThemes()->splits.dropTargetRect;
         painter.setBrush(background);
 
-        /* Draw the container-appendage rects */
         QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
         painter.setPen(border);
 
         std::optional<QRect> highlightedAppendage = std::nullopt;
 
+        QList<QLine> lines;
+        lines.reserve(this->dropRectsPoly_.size() * 2);
+        static constexpr int lineOffset = 12;
+
+        /*
+         * Draw our default container-appendage rects. Cache their plus signs, and the highlighted appendage if there is one.
+         * Draw our caches after looping to remove continual pen changes.
+         */
         for (const auto &dropRect : this->dropRectsPoly_)
         {
+            const auto fittedRect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
+
             if (!highlightedAppendage.has_value() && dropRect.rect.contains(this->mouseOverPoint_))
             {
-                highlightedAppendage = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
-                continue;
+                highlightedAppendage = fittedRect;
             }
-            painter.drawRect(dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2)));
+            else {
+                painter.drawRect(fittedRect);
+            }
+
+            /* Create the plus signs centered in the appendages */
+            const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
+            if (maxLineLength > 0) {
+                const int segmentLength = maxLineLength / 2;
+
+
+                const int centerHeight = (fittedRect.height() / 2);
+                const int centerWidth = (fittedRect.width() / 2);
+
+                // Horizontal line
+                lines.emplace_back((fittedRect.left() + centerWidth - segmentLength),
+                                   (fittedRect.top() + centerHeight),
+                                   (fittedRect.left() + centerWidth + segmentLength),
+                                   (fittedRect.top() + centerHeight));
+
+                // Vertical line
+                lines.emplace_back((fittedRect.left() + centerWidth),
+                                   (fittedRect.top() + centerHeight - segmentLength),
+                                   (fittedRect.left() + centerWidth),
+                                   (fittedRect.top() + centerHeight + segmentLength));
+            }
         }
 
         if (highlightedAppendage.has_value()) {
@@ -1094,8 +1126,6 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
             painter.drawRect(highlightedAppendage.value());
         }
 
-
-        /* Draw the plus signs centered in the appendages */
         if (this->theme->isLightTheme())
         {
             painter.setPen(QColor(0, 0, 0));
@@ -1104,31 +1134,7 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         {
             painter.setPen(QColor(255, 255, 255));
         }
-
-        static constexpr int lineOffset = 12;
-
-        for (const auto &dropRect : this->dropRectsPoly_) {
-            // TODO: what if this is negative? i guess it would still draw, but it probably shouldnt?
-            const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
-            const int segmentLength = maxLineLength / 2;
-
-
-            const auto rect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
-            const int centerHeight = (rect.height() / 2);
-            const int centerWidth = (rect.width() / 2);
-
-            // Horizontal line
-            painter.drawLine(rect.left() + centerWidth - segmentLength,
-                             rect.top() + centerHeight,
-                             rect.left() + centerWidth + segmentLength,
-                             rect.top() + centerHeight);
-
-            // Vertical line
-            painter.drawLine(rect.left() + centerWidth,
-                             rect.top() + centerHeight - segmentLength,
-                             rect.left() + centerWidth,
-                             rect.top() + centerHeight + segmentLength);
-        }
+        painter.drawLines(lines);
     }
     else {
         for (DropRect &dropRect : this->dropRects_)
@@ -1299,6 +1305,7 @@ void SplitContainer::applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeD
     this->disableLayouting_ = true;
     this->baseNodePoly_->initializeFromDescriptor(rootNodeDescriptor, this);
     this->disableLayouting_ = false;
+
     this->layoutPoly();
 }
 
