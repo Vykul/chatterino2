@@ -117,6 +117,7 @@ private:
     struct ResizeRectPoly final {
         QRect rect;
         NodeContainer *container;
+        // TODO: change to node pointer
         size_t childIndex;
         bool isVertical;
 
@@ -207,6 +208,7 @@ public:
 
         virtual NodeBase *findNodeContainingSplit(const Split *_split) = 0;
 
+        virtual void fetchGuiRects(QList<QRect> &rects) const = 0;
         virtual void focusSplit() const = 0;
         virtual void layout(const QRect &allottedArea,
                             float _scale,
@@ -243,13 +245,13 @@ public:
         bool isParallel(SplitDirection direction) const;
         bool isVertical() const;
 
-        void fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const;
         NodeBase *findNodeContainingSplit(const Split *_split) final;
 
         void appendSplit(Split *_split, SplitDirection _direction);
         void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
         TreePosition::RelativeNode releaseSplit(Split *_split);
 
+        void fetchGuiRects(QList<QRect> &rects) const final;
         void focusSplit() const final;
         void layout(const QRect &allottedArea,
                     float _scale,
@@ -326,6 +328,7 @@ public:
 
         NodeBase *findNodeContainingSplit(const Split *_split) final;
 
+        void fetchGuiRects(QList<QRect> &rects) const final;
         void focusSplit() const final;
         void layout(const QRect &allottedArea,
                     float _scale,
@@ -548,7 +551,9 @@ private:
     void setPreferedTargetRecursivePoly(NodeBase *node);
 
     void paintSplitBorder(Node *node, QPainter *painter);
-    void paintSplitBorderPoly(QPainter *painter);
+    void paintSplitBordersPoly(QPainter *painter) const;
+
+    void paintSplitCreationMenu(QPainter *painter) const;
 
     void addSplit(Split *split);
 

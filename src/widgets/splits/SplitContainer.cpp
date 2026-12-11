@@ -1010,102 +1010,111 @@ void SplitContainer::paintSplitBorder(Node *node, QPainter *painter)
     }
 }
 
-void SplitContainer::paintSplitBorderPoly(QPainter *const painter)
+void SplitContainer::paintSplitCreationMenu(QPainter *const painter) const
 {
-    std::vector<std::shared_ptr<NodeBase>> splitNodes;
-    splitNodes.reserve(this->splits_.size());
-    this->baseNodePoly_->fetchSplitNodes(splitNodes);
+    painter->fillRect(this->rect(), this->theme->splits.background);
 
-    for (const auto &node : splitNodes) {
-        const QRectF nodeRect = node->geometry_;
-        painter->setPen(this->theme->tabs.dividerLine);
-        // NOTE: can i add multiple rects to a single painter path?
-        QPainterPath p = QPainterPath();
-        p.addRect(nodeRect);
-        painter->strokePath(p, painter->pen());
+    painter->setPen(this->theme->splits.header.text);
+    painter->setFont(getApp()->getFonts()->getFont(FontStyle::ChatMedium, this->scale()));
+
+    QString text = "Click to add a split";
+    if (const auto *const notebook = dynamic_cast<const Notebook *>(this->parentWidget()))
+    {
+        if (notebook->getPageCount() > 1)
+        {
+            text += "\n\nAfter adding hold <Ctrl+Alt> to move or split it.";
+        }
     }
+
+    painter->drawText(this->rect(), text, QTextOption(Qt::AlignCenter));
+
+    const auto accentColor = (QApplication::activeWindow() == this->window()
+                                  ? this->theme->tabs.selected.backgrounds.regular
+                                  : this->theme->tabs.selected.backgrounds.unfocused);
+
+    painter->fillRect(0, 0, this->width(), 1, accentColor);
+}
+
+void SplitContainer::paintSplitBordersPoly(QPainter *const painter) const
+{
+    QList<QRect> rects;
+    rects.reserve(this->splits_.size());
+    this->baseNodePoly_->fetchGuiRects(rects);
+
+    painter->setPen(this->theme->tabs.dividerLine);
+    painter->drawRects(rects);
 }
 
 void SplitContainer::paintEvent(QPaintEvent * /*event*/)
 {
+
     QPainter painter(this);
 
     if (this->splits_.empty())
     {
-        painter.fillRect(this->rect(), this->theme->splits.background);
-
-        painter.setPen(this->theme->splits.header.text);
-
-        const auto font =
-            getApp()->getFonts()->getFont(FontStyle::ChatMedium, this->scale());
-        painter.setFont(font);
-
-        QString text = "Click to add a split";
-
-        // TODO: move into conditional
-        const auto *const notebook = dynamic_cast<const Notebook *>(this->parentWidget());
-
-        if (notebook != nullptr)
-        {
-            if (notebook->getPageCount() > 1)
-            {
-                text += "\n\nAfter adding hold <Ctrl+Alt> to move or split it.";
-            }
-        }
-
-        painter.drawText(this->rect(), text, QTextOption(Qt::AlignCenter));
-    }
-    else
-    {
-        if (this->testingPolyMode_) {
-            // TODO: rename to paintSplitBordersPoly
-            this->paintSplitBorderPoly(&painter);
-        }
-        else {
-            this->paintSplitBorder(this->getBaseNode(), &painter);
-        }
+        this->paintSplitCreationMenu(&painter);
+        return;
     }
 
-    // NOTE: Can i just include this in the above else block?
-    //       since we should only have droprects if there are splits.
-    //       Make the code clearer i think
+    if (this->testingPolyMode_) {
+        this->paintSplitBordersPoly(&painter);
+    }
+    else {
+        this->paintSplitBorder(this->getBaseNode(), &painter);
+    }
+
     // TODO: maybe in future refactor of removing dropRects_ from SplitContainer
     //       make paint events handled in DropOverlay, or DropRectPoly, so that the rects can
     //       independently be drawn when hovered, rather than drawing all of these rects repeatedly.
-    /* Paint our outer-boundary drop rects for each container */
+    //
+    // TODO: use QPixmap to render once and draw repeatedly?, invalidate on layoutPoly()
+    /* Paint our container appendages */
     if (this->testingPolyMode_) {
-        for (const DropRectPoly &dropRect : this->dropRectsPoly_)
+        const QColor background = getApp()->getThemes()->splits.dropTargetRect;
+        painter.setBrush(background);
+
+        /* Draw the container-appendage rects */
+        QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
+        painter.setPen(border);
+
+        std::optional<QRect> highlightedAppendage = std::nullopt;
+
+        for (const auto &dropRect : this->dropRectsPoly_)
         {
-            QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
-            const QColor background = getApp()->getThemes()->splits.dropTargetRect;
-
-            if (dropRect.rect.contains(this->mouseOverPoint_))
+            if (!highlightedAppendage.has_value() && dropRect.rect.contains(this->mouseOverPoint_))
             {
-                // This appears to do nothing, since (i assume) the dropTargetRectBorder is transparent
-                border.setAlpha(255);
+                highlightedAppendage = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
+                continue;
             }
+            painter.drawRect(dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2)));
+        }
 
+        if (highlightedAppendage.has_value()) {
+            border.setAlpha(255);
             painter.setPen(border);
-            painter.setBrush(background);
+            painter.drawRect(highlightedAppendage.value());
+        }
 
-            const auto rect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
-            painter.drawRect(rect);
 
-            /* Draw the plus sign centered in the drop rect */
-            if (this->theme->isLightTheme())
-            {
-                painter.setPen(QColor(0, 0, 0));
-            }
-            else
-            {
-                painter.setPen(QColor(255, 255, 255));
-            }
+        /* Draw the plus signs centered in the appendages */
+        if (this->theme->isLightTheme())
+        {
+            painter.setPen(QColor(0, 0, 0));
+        }
+        else
+        {
+            painter.setPen(QColor(255, 255, 255));
+        }
 
-            static constexpr int lineOffset = 12;
+        static constexpr int lineOffset = 12;
+
+        for (const auto &dropRect : this->dropRectsPoly_) {
             // TODO: what if this is negative? i guess it would still draw, but it probably shouldnt?
             const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
             const int segmentLength = maxLineLength / 2;
 
+
+            const auto rect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
             const int centerHeight = (rect.height() / 2);
             const int centerWidth = (rect.width() / 2);
 
@@ -1114,6 +1123,7 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
                              rect.top() + centerHeight,
                              rect.left() + centerWidth + segmentLength,
                              rect.top() + centerHeight);
+
             // Vertical line
             painter.drawLine(rect.left() + centerWidth,
                              rect.top() + centerHeight - segmentLength,
@@ -2384,19 +2394,10 @@ std::optional<const SplitContainer::NodeContainer::ContainerResizeView> SplitCon
     return std::nullopt;
 }
 
-// TODO: rename parameter to splitNodes or nodes
-void SplitContainer::NodeContainer::fetchSplitNodes(std::vector<std::shared_ptr<NodeBase>> &outNodes) const
+void SplitContainer::NodeContainer::fetchGuiRects(QList<QRect> &rects) const
 {
-    // TODO: create virtual function to get split nodes?
     for (const auto &child : this->children_) {
-        if (child->isContainer()) {
-            const auto &container = std::dynamic_pointer_cast<NodeContainer>(child);
-            assert(container != nullptr);
-            container->fetchSplitNodes(outNodes);
-        }
-        else {
-            outNodes.push_back(child);
-        }
+        child->fetchGuiRects(rects);
     }
 }
 
@@ -3004,6 +3005,11 @@ qreal SplitContainer::NodeData::getSize(const bool _isVertical) const
 bool SplitContainer::NodeData::isContainer() const
 {
     return false;
+}
+
+void SplitContainer::NodeData::fetchGuiRects(QList<QRect> &rects) const
+{
+    rects.push_back(this->geometry_);
 }
 
 void SplitContainer::NodeData::focusSplit() const
