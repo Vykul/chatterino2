@@ -42,7 +42,7 @@ private:
 
 public:
     struct Node;
-    struct NodeContainer;
+    struct ContainerNode;
     struct SplitNode;
 
     struct TreePosition {
@@ -111,11 +111,11 @@ private:
     };
     struct ResizeRectPoly final {
         QRect rect;
-        NodeContainer *container;
+        ContainerNode *container;
         size_t childIndex;
         bool isVertical;
 
-        ResizeRectPoly(const QRect &rect, NodeContainer *container, size_t childIndex, bool isVertical);
+        ResizeRectPoly(const QRect &rect, ContainerNode *container, size_t childIndex, bool isVertical);
     };
 
 public:
@@ -184,12 +184,12 @@ private:
     struct NodeBase : public std::enable_shared_from_this<NodeBase> {
     protected:
         NodeBase();
-        NodeBase(NodeContainer *parent);
+        NodeBase(ContainerNode *parent);
 
     public:
         virtual ~NodeBase() = default;
 
-        NodeContainer *getParent() const;
+        ContainerNode *getParent() const;
         virtual bool isContainer() const = 0;
         virtual bool isOrContainsNode(const NodeBase *node) const;
 
@@ -212,20 +212,20 @@ private:
 
     private:
         QRect geometry_;
-        NodeContainer *parent_{};
+        ContainerNode *parent_{};
 
         friend class SplitContainer;
     };
 
 public:
-    struct NodeContainer final : public NodeBase {
+    struct ContainerNode final : public NodeBase {
         struct ContainerResizeView;
 
         enum class Axis : bool { Horizontal, Vertical };
 
-        NodeContainer();
-        NodeContainer(NodeContainer *parent);
-        NodeContainer(NodeContainer &&other) noexcept;
+        ContainerNode();
+        ContainerNode(ContainerNode *parent);
+        ContainerNode(ContainerNode &&other) noexcept;
 
         const std::vector<std::shared_ptr<NodeBase>> &getChildren() const;
         bool isContainer() const final;
@@ -272,7 +272,7 @@ public:
         void insertSplit(Split *split,
                          SplitDirection direction,
                          unsigned int index);
-        void flattenChild(NodeContainer *subcontainer);
+        void flattenChild(ContainerNode *subcontainer);
 
         // Clamps the flex values ensuring they're never below 0
         void clamp();
@@ -294,12 +294,12 @@ public:
             void callResetFlexWeights();
 
         private:
-            friend struct NodeContainer;
+            friend struct ContainerNode;
 
-            ContainerResizeView(NodeContainer *container, size_t nodeIndex, const QRect &area);
+            ContainerResizeView(ContainerNode *container, size_t nodeIndex, const QRect &area);
 
             QRect effectiveArea_;
-            NodeContainer *container_{};
+            ContainerNode *container_{};
             qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
             qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
             Axis axis_;
@@ -308,7 +308,7 @@ public:
 
     struct SplitNode final : public NodeBase {
         SplitNode();
-        SplitNode(Split *split, NodeContainer *parent);
+        SplitNode(Split *split, ContainerNode *parent);
 
         Split *getSplit() const;
         bool isContainer() const final;
@@ -417,11 +417,11 @@ private:
         static constexpr unsigned int BORDER_OFFSET = DEFAULT_WIDTH / 2;
 
         ResizeHandlePoly(SplitContainer *parent,
-                         NodeContainer::ContainerResizeView containerView,
+                         ContainerNode::ContainerResizeView containerView,
                          QRect rect);
 
         void setVertical(bool isVertical);
-        void setContainerView(const NodeContainer::ContainerResizeView &containerView);
+        void setContainerView(const ContainerNode::ContainerResizeView &containerView);
 
     protected:
         void mouseMoveEvent(QMouseEvent *event) final;
@@ -435,7 +435,7 @@ private:
 
         void resetFlex();
 
-        NodeContainer::ContainerResizeView containerView_;
+        ContainerNode::ContainerResizeView containerView_;
         SplitContainer *parent_{};
         bool isMouseDown_{false};
         bool vertical_{false}; // TODO: Make NodeContainer::Axis standard across SplitContainer?
@@ -542,7 +542,7 @@ private:
     void addSplit(Split *split);
 
     Split *getTopRightSplit(Node &node);
-    Split *getTopRightSplitPoly(const NodeContainer *container);
+    Split *getTopRightSplitPoly(const ContainerNode *container);
 
     void refreshTabTitle();
     void refreshTabLiveStatus();
@@ -561,7 +561,7 @@ private:
     QPoint mouseOverPoint_;
 
     std::shared_ptr<Node> baseNode_;
-    std::shared_ptr<NodeContainer> baseNodePoly_;
+    std::shared_ptr<ContainerNode> baseNodePoly_;
     Split *selected_{};
     Split *topRight_{};
     bool disableLayouting_{};
