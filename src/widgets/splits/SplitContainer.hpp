@@ -37,9 +37,11 @@ class SplitContainer final : public BaseWidget
 {
     Q_OBJECT
 
+private:
+    struct NodeBase;
+
 public:
     struct Node;
-    struct NodeBase;
     struct NodeContainer;
     struct NodeData;
 
@@ -50,11 +52,8 @@ public:
         };
 
     public:
-        // TODO: change inheritance to protected or private?
         struct Root final : public DirectionalPositionBase {
         };
-        // TODO: make these const members with constructors? These are only really used in place without modification,
-        //       same as PositionPoly
         struct RelativeNode final : public DirectionalPositionBase {
             NodeBase *node_{nullptr};
         };
@@ -95,11 +94,7 @@ private:
         QRect rect;
         TreePosition::RelativeNode position;
 
-        DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position)
-            : rect(rect)
-            , position(position)
-        {
-        }
+        DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position);
     };
 
     struct ResizeRect final {
@@ -117,17 +112,10 @@ private:
     struct ResizeRectPoly final {
         QRect rect;
         NodeContainer *container;
-        // TODO: change index to node pointer
         size_t childIndex;
         bool isVertical;
 
-        ResizeRectPoly(const QRect &rect, NodeContainer *container, size_t childIndex, bool isVertical)
-            : rect(rect)
-            , container(container)
-            , childIndex(childIndex)
-            , isVertical(isVertical)
-        {
-        }
+        ResizeRectPoly(const QRect &rect, NodeContainer *container, size_t childIndex, bool isVertical);
     };
 
 public:
@@ -192,8 +180,7 @@ public:
 
 
 
-
-    // TODO: scope internal structure of SplitContainer as private?
+private:
     struct NodeBase : public std::enable_shared_from_this<NodeBase> {
     protected:
         NodeBase();
@@ -230,6 +217,7 @@ public:
         friend class SplitContainer;
     };
 
+public:
     struct NodeContainer final : public NodeBase {
         struct ContainerResizeView;
 
@@ -310,11 +298,10 @@ public:
 
             ContainerResizeView(NodeContainer *container, size_t nodeIndex, const QRect &area);
 
-            // TODO: make these const if we can remove reusing memory for new handles in layout
             QRect effectiveArea_;
-            NodeContainer* container_{};
-            qreal* sourceFlexRegister_{}; // Register for node that has a resize handle
-            qreal* neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
+            NodeContainer *container_{};
+            qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
+            qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
             Axis axis_;
         };
     };
@@ -456,7 +443,6 @@ private:
     };
 
 public:
-    // TODO: constify Notebook?
     SplitContainer(Notebook *parent, bool isPolyMode = false);
 
     Split *appendNewSplit(bool openChannelNameDialog);
@@ -483,7 +469,6 @@ public:
                                        .direction = std::nullopt,
                                    });
 
-    // TODO: set default of pos to TreePosition::Root{}
     void insertSplitPoly(Split *split,
                          InsertPosition pos = TreePosition::Root{{std::nullopt}});
 

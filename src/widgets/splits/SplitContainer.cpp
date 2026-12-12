@@ -479,8 +479,11 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Spli
     const NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split);
     assert(node != nullptr);
 
-    // TODO: verify find does not return end() (undefined behavior)
-    this->splits_.erase(std::ranges::find(this->splits_, split));
+    if (const auto iter = std::ranges::find(this->splits_, split);
+        iter != this->splits_.end())
+    {
+        this->splits_.erase(std::ranges::find(this->splits_, split));
+    }
     split->setParent(nullptr); // TODO: Should this be moved to deleteSplit before deleteLater() is called?
 
     const TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
@@ -498,7 +501,11 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Spli
 
     this->refreshTab();
 
-    this->connectionsPerSplit_.erase(this->connectionsPerSplit_.find(split));
+    if (const auto iter = this->connectionsPerSplit_.find(split);
+        iter != this->connectionsPerSplit_.end())
+    {
+        this->connectionsPerSplit_.erase(iter);
+    }
 
     return position;
 }
@@ -585,7 +592,6 @@ void SplitContainer::selectSplitRecursive(Node *node, SplitDirection direction)
     }
 }
 
-// TODO: maybe make this a nodebase function too? dont need to but maybe for consistency
 void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const SplitDirection direction)
 {
     const auto *const container = node->getParent();
@@ -903,7 +909,6 @@ void SplitContainer::layoutPoly()
 
             ++i;
         }
-
         /* Create new handles */
         for (; i < resizeRects.size(); ++i) {
             const auto resizeRect = resizeRects[i];
@@ -1063,11 +1068,6 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         this->paintSplitBorder(this->getBaseNode(), &painter);
     }
 
-    // TODO: maybe in future refactor of removing dropRects_ from SplitContainer
-    //       make paint events handled in DropOverlay, or DropRectPoly, so that the rects can
-    //       independently be drawn when hovered, rather than drawing all of these rects repeatedly.
-    //
-    // TODO: use QPixmap to render once and draw repeatedly?, invalidate on layoutPoly()
     /* Paint our container appendages */
     if (this->testingPolyMode_) {
         const QColor background = getApp()->getThemes()->splits.dropTargetRect;
@@ -2592,12 +2592,9 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releas
                 position.node_ = container;
 
                 /* Set state of subcontainer */
-                // TODO: If children is changed to unique_ptr, can probably remove this block.
-                // NOTE: Probably must be shared_ptr for container resize views and other cases.
                 subcontainer->parent_ = nullptr;
                 subcontainer->preferedFocusTarget_ = nullptr;
-                // axis_ should be set during use of other
-                // NOTE: does this even do anything?
+                // axis_ is meaningless without children. It will be updated if 'subcontainer' has continued use.
                 subcontainer->children_.clear();
                 subcontainer->flexWeights_.clear();
             }
@@ -2693,7 +2690,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
         // TODO: maybe remove this and revert to using QRectF::toRect() to emplace
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
         const qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
-                                                    qreal(scale * 24)));
+                                                    static_cast<qreal>(scale * 24)));
 
         /* Create outer-boundary DropRects for this container */
         if (isVertical)
@@ -2744,13 +2741,12 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
 
     /* Layout our children */
     QRect childRect = nodesRectF.toRect();
-    // NOTE: Shouldn't the minimum be 1? and cant i just do children.size()?
+    // NOTE: Shouldn't the minimum be DEFAULT_FLEX, since children.size() > 0 ? and cant i just do children.size()?
     const qreal totalFlex = std::max<qreal>(0.0001, this->getChildrensTotalFlex());
     const qreal defaultLength = (isVertical
                                      ? nodesRectF.height()
                                      : nodesRectF.width())
                                 / totalFlex;
-    // TODO: check if scale is 0, then hide everything?
     const qreal minSize(48 * scale);
 
     qreal totalSize = 0;
@@ -2761,7 +2757,6 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                                                          childFlex,
                                                      minSize);
     }
-    // NOTE: shouldn't be needed if minSize is const and not 0; standardize minSize
     totalSize = std::max<qreal>(0.0001, totalSize);
     const qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
 
@@ -3338,6 +3333,18 @@ SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView(NodeCont
     , sourceFlexRegister_(&container_->flexWeights_[nodeIndex])
     , neighborFlexRegister_(&container_->flexWeights_[nodeIndex-1])
     , axis_(container->axis_)
+{}
+
+SplitContainer::ResizeRectPoly::ResizeRectPoly(const QRect &rect, NodeContainer *const container, const size_t childIndex, const bool isVertical)
+    : rect(rect)
+    , container(container)
+    , childIndex(childIndex)
+    , isVertical(isVertical)
+{}
+
+SplitContainer::DropRectPoly::DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position)
+    : rect(rect)
+    , position(position)
 {}
 
 }  // namespace chatterino
