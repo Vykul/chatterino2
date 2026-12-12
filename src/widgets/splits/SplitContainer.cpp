@@ -865,9 +865,10 @@ void SplitContainer::layoutPoly()
                                 splitDropRects,
                                 resizeRects);
 
-    /* Set our outer-boundary drop rects of each container */
+    /* Set our container appendages */
     this->dropRectsPoly_ = containerDropRects;
 
+    /* Set our drop overlay rects */
     containerDropRects.append_range(std::move(splitDropRects));
     this->overlayPoly_.setRects(std::move(containerDropRects));
 
@@ -2298,9 +2299,9 @@ SplitContainer::NodeContainer *SplitContainer::NodeBase::getParent() const
     return this->parent_;
 }
 
-bool SplitContainer::NodeBase::isOrContainsNode(const NodeBase *const _node) const
+bool SplitContainer::NodeBase::isOrContainsNode(const NodeBase *const node) const
 {
-    return this == _node;
+    return this == node;
 }
 
 SplitContainer::NodeBase::NodeBase()
@@ -2308,8 +2309,8 @@ SplitContainer::NodeBase::NodeBase()
 {
 }
 
-SplitContainer::NodeBase::NodeBase(NodeContainer *const _parent)
-    : parent_(_parent)
+SplitContainer::NodeBase::NodeBase(NodeContainer *const parent)
+    : parent_(parent)
 {
 }
 
@@ -2323,8 +2324,8 @@ SplitContainer::NodeContainer::NodeContainer()
 {
 }
 
-SplitContainer::NodeContainer::NodeContainer(NodeContainer *const _parent)
-    : NodeBase(_parent)
+SplitContainer::NodeContainer::NodeContainer(NodeContainer *const parent)
+    : NodeBase(parent)
     , preferedFocusTarget_(nullptr)
 {
 }
@@ -2345,8 +2346,7 @@ SplitContainer::NodeContainer::NodeContainer(NodeContainer &&other) noexcept
     /* Set state of other */
     other.parent_ = nullptr;
     other.preferedFocusTarget_ = nullptr;
-    // axis_ will be set if other adds children
-    // NOTE: does this even do anything?
+    // axis_ is meaningless without children. It will be updated if 'other' has continued use.
     other.children_.clear();
     other.flexWeights_.clear();
 }
@@ -2390,12 +2390,12 @@ bool SplitContainer::NodeContainer::isVertical() const
     return this->axis_ == Axis::Vertical;
 }
 
-std::optional<const SplitContainer::NodeContainer::ContainerResizeView> SplitContainer::NodeContainer::createResizeView(const size_t _nodeIndex)
+std::optional<const SplitContainer::NodeContainer::ContainerResizeView> SplitContainer::NodeContainer::createResizeView(const size_t nodeIndex)
 {
-    if (_nodeIndex < this->children_.size() && _nodeIndex > 0) {
-        const QRect sourceArea = this->children_[_nodeIndex]->geometry_;
-        const QRect neighborArea = this->children_[_nodeIndex - 1]->geometry_;
-        return {{this, _nodeIndex, QRect(neighborArea.topLeft(), sourceArea.bottomRight())}};
+    if (nodeIndex < this->children_.size() && nodeIndex > 0) {
+        const QRect sourceArea = this->children_[nodeIndex]->geometry_;
+        const QRect neighborArea = this->children_[nodeIndex - 1]->geometry_;
+        return {{this, nodeIndex, QRect(neighborArea.topLeft(), sourceArea.bottomRight())}};
     }
     return std::nullopt;
 }
@@ -2407,12 +2407,12 @@ void SplitContainer::NodeContainer::fetchGuiRects(QList<QRect> &rects) const
     }
 }
 
-SplitContainer::NodeBase *SplitContainer::NodeContainer::findNodeContainingSplit(const Split *const _split)
+SplitContainer::NodeBase *SplitContainer::NodeContainer::findNodeContainingSplit(const Split *const split)
 {
-    if (_split) {
+    if (split != nullptr) {
         for (const auto &node : this->children_)
         {
-            NodeBase *const match = node->findNodeContainingSplit(_split);
+            NodeBase *const match = node->findNodeContainingSplit(split);
 
             if (match != nullptr)
             {
@@ -2423,39 +2423,38 @@ SplitContainer::NodeBase *SplitContainer::NodeContainer::findNodeContainingSplit
     return nullptr;
 }
 
-bool SplitContainer::NodeContainer::isOrContainsNode(const NodeBase *const _node) const
+bool SplitContainer::NodeContainer::isOrContainsNode(const NodeBase *const node) const
 {
-    if (this == _node)
+    if (this == node)
     {
         return true;
     }
 
     return std::ranges::any_of(this->children_,
-                               // TODO: rename parameter
-                               [_node](const auto &n) {
-                                   return n->isOrContainsNode(_node);
+                               [node](const auto &child) {
+                                   return child->isOrContainsNode(node);
                                });
 }
 
-void SplitContainer::NodeContainer::appendSplit(Split *const _split, const SplitDirection _direction)
+void SplitContainer::NodeContainer::appendSplit(Split *const split, const SplitDirection direction)
 {
     auto &children = this->children_;
     if (children.empty()) {
-        children.emplace_back(std::make_shared<NodeData>(_split, this));
+        children.emplace_back(std::make_shared<NodeData>(split, this));
         this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
         return;
     }
 
     unsigned int index = 0;
-    if (this->isParallel(_direction)) {
+    if (this->isParallel(direction)) {
         // "Index = 0" handles the head-bound direction case for each axis
         if (this->isVertical()) {
-            if (_direction == SplitDirection::Below) {
+            if (direction == SplitDirection::Below) {
                 index = children.size() - 1;
             }
         }
         else {
-            if (_direction == SplitDirection::Right) {
+            if (direction == SplitDirection::Right) {
                 index = children.size() - 1;
             }
         }
@@ -2465,15 +2464,15 @@ void SplitContainer::NodeContainer::appendSplit(Split *const _split, const Split
         index = children.size();
     }
 
-    this->insertSplit(_split, _direction, index);
+    this->insertSplit(split, direction, index);
 }
 
 // TODO: make relNode default nullptr, and add appendSplit logic if so?
-void SplitContainer::NodeContainer::insertSplit(Split *const _split, const SplitDirection _direction, const NodeBase *const relNode)
+void SplitContainer::NodeContainer::insertSplit(Split *const split, const SplitDirection direction, const NodeBase *const relNode)
 {
     auto &children = this->children_;
     if (children.empty()) {
-        children.emplace_back(std::make_shared<NodeData>(_split, this));
+        children.emplace_back(std::make_shared<NodeData>(split, this));
         this->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
         return;
     }
@@ -2485,7 +2484,7 @@ void SplitContainer::NodeContainer::insertSplit(Split *const _split, const Split
         }
         ++relNodeIndex;
     }
-    this->insertSplit(_split, _direction, relNodeIndex);
+    this->insertSplit(split, direction, relNodeIndex);
 }
 
 // TODO: make subcontainer an r-value parameter to signal destruction?
@@ -2513,18 +2512,17 @@ void SplitContainer::NodeContainer::flattenChild(NodeContainer *const subcontain
     subcontainer->flexWeights_.clear();
 }
 
-SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releaseSplit(Split *const _split)
+SplitContainer::TreePosition::RelativeNode SplitContainer::NodeContainer::releaseSplit(Split *const split)
 {
-    if (_split == nullptr || this->children_.empty()) {
+    if (split == nullptr || this->children_.empty()) {
         return {};
     }
 
-    const NodeBase *const match = this->findNodeContainingSplit(_split);
+    const NodeBase *const match = this->findNodeContainingSplit(split);
     if (match == nullptr) {
         return {};
     }
 
-    // TODO: Maybe create class methods to call on the instance, to separate contexts on code like this
     NodeContainer* container = match->parent_;
     auto &flexWeights = container->flexWeights_;
     assert(container != nullptr);
@@ -2671,12 +2669,12 @@ void SplitContainer::NodeContainer::focusSplit() const
     }
 }
 
-qreal SplitContainer::NodeContainer::getSize(const bool _isVertical) const
+qreal SplitContainer::NodeContainer::getSize(const bool isVertical) const
 {
-    return _isVertical ? this->geometry_.height() : this->geometry_.width();
+    return isVertical ? this->geometry_.height() : this->geometry_.width();
 }
 
-void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const float _scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
 {
     const auto &children = this->children_;
 
@@ -2696,7 +2694,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
         // TODO: maybe remove this and revert to using QRectF::toRect() to emplace
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
         const qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
-                                                    qreal(_scale * 24)));
+                                                    qreal(scale * 24)));
 
         /* Create outer-boundary DropRects for this container */
         if (isVertical)
@@ -2754,7 +2752,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
                                      : nodesRectF.width())
                                 / totalFlex;
     // TODO: check if scale is 0, then hide everything?
-    const qreal minSize(48 * _scale);
+    const qreal minSize(48 * scale);
 
     qreal totalSize = 0;
     for (const auto &childFlex : this->flexWeights_) {
@@ -2793,7 +2791,7 @@ void SplitContainer::NodeContainer::layout(const QRect &allottedArea, const floa
         }
 
         child->layout(childRect,
-                      _scale,
+                      scale,
                       addSpacing,
                       containerDropRects,
                       splitDropRects,
@@ -2828,9 +2826,9 @@ void SplitContainer::NodeContainer::resetFlexWeights()
     }
 }
 
-void SplitContainer::NodeContainer::setAxis(const SplitDirection _direction)
+void SplitContainer::NodeContainer::setAxis(const SplitDirection direction)
 {
-    switch (_direction)
+    switch (direction)
     {
         case SplitDirection::Left:
         case SplitDirection::Right:
@@ -2859,11 +2857,11 @@ NodeDescriptorPoly SplitContainer::NodeContainer::buildDescriptor() const
     return descriptor;
 }
 
-void SplitContainer::NodeContainer::initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *const splitOwner)
+void SplitContainer::NodeContainer::initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *const splitOwner)
 {
-    if (std::holds_alternative<ContainerNodeDescriptorPoly>(_descriptor))
+    if (std::holds_alternative<ContainerNodeDescriptorPoly>(descriptor))
     {
-        const auto &containerDescriptor = std::get<ContainerNodeDescriptorPoly>(_descriptor);
+        const auto &containerDescriptor = std::get<ContainerNodeDescriptorPoly>(descriptor);
 
         this->axis_ = containerDescriptor.isVertical_
                           ? NodeContainer::Axis::Vertical
@@ -2888,27 +2886,27 @@ void SplitContainer::NodeContainer::initializeFromDescriptor(const NodeDescripto
     }
 }
 
-void SplitContainer::NodeContainer::insertSplit(Split *const _split,
-                                                const SplitDirection _direction,
-                                                const unsigned int _index)
+void SplitContainer::NodeContainer::insertSplit(Split *const split,
+                                                const SplitDirection direction,
+                                                const unsigned int index)
 {
     /* Initialize locals */
-    auto insertNode = [_split, _direction](NodeContainer *const container,
+    auto insertNode = [split, direction](NodeContainer *const container,
                                            unsigned int index) -> void {
         if (index >= container->children_.size()) {
             return;
         }
-        if (_direction == SplitDirection::Right || _direction == SplitDirection::Below) {
+        if (direction == SplitDirection::Right || direction == SplitDirection::Below) {
             ++index;
         }
         container->children_.emplace(container->children_.begin() + index,
-                                     std::make_shared<NodeData>(_split, container));
+                                     std::make_shared<NodeData>(split, container));
         container->flexWeights_.emplace(container->flexWeights_.begin() + index,
                                         NodeContainer::DEFAULT_FLEX);
 
         // Initialize container axis once it has multiple children
         if (container->children_.size() == 2) {
-            container->setAxis(_direction);
+            container->setAxis(direction);
         }
     };
 
@@ -2952,30 +2950,30 @@ void SplitContainer::NodeContainer::insertSplit(Split *const _split,
 
     /* Insert new node */
     if (this->isVertical()) {
-        switch (_direction)
+        switch (direction)
         {
             case SplitDirection::Above:
             case SplitDirection::Below: {
-                insertNode(this, _index);
+                insertNode(this, index);
                 break;
             }
             case SplitDirection::Left:
             case SplitDirection::Right: {
-                nestNode(this, _index, Axis::Horizontal);
+                nestNode(this, index, Axis::Horizontal);
             }
         }
     }
     else {
-        switch (_direction)
+        switch (direction)
         {
             case SplitDirection::Left:
             case SplitDirection::Right: {
-                insertNode(this, _index);
+                insertNode(this, index);
                 break;
             }
             case SplitDirection::Above:
             case SplitDirection::Below: {
-                nestNode(this, _index, Axis::Vertical);
+                nestNode(this, index, Axis::Vertical);
                 break;
             }
         }
@@ -2992,9 +2990,9 @@ SplitContainer::NodeData::NodeData()
 {
 }
 
-SplitContainer::NodeData::NodeData(Split *const _split, NodeContainer *const _parent)
-    : NodeBase(_parent)
-    , split_(_split)
+SplitContainer::NodeData::NodeData(Split *const split, NodeContainer *const parent)
+    : NodeBase(parent)
+    , split_(split)
 {
 }
 
@@ -3003,9 +3001,9 @@ Split *SplitContainer::NodeData::getSplit() const
     return this->split_;
 }
 
-qreal SplitContainer::NodeData::getSize(const bool _isVertical) const
+qreal SplitContainer::NodeData::getSize(const bool isVertical) const
 {
-    return _isVertical ? this->geometry_.height() : this->geometry_.width();
+    return isVertical ? this->geometry_.height() : this->geometry_.width();
 }
 
 bool SplitContainer::NodeData::isContainer() const
@@ -3023,16 +3021,16 @@ void SplitContainer::NodeData::focusSplit() const
     this->split_->setFocus(Qt::FocusReason::OtherFocusReason);
 }
 
-SplitContainer::NodeBase *SplitContainer::NodeData::findNodeContainingSplit(const Split *const _split)
+SplitContainer::NodeBase *SplitContainer::NodeData::findNodeContainingSplit(const Split *const split)
 {
-    if (this->split_ && this->split_ == _split)
+    if (this->split_ && this->split_ == split)
     {
         return this;
     }
     return nullptr;
 }
 
-void SplitContainer::NodeData::layout(const QRect &allottedArea, const float _scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::NodeData::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
 {
     // 'this' geometry will be used for visuals like painting borders
     this->geometry_ = allottedArea;
@@ -3096,9 +3094,9 @@ void SplitContainer::NodeData::initializeFromDescriptor(const NodeDescriptorPoly
     }
 }
 
-SplitContainer::DropOverlayPoly::DropOverlayPoly(SplitContainer *const _parent)
-    : QWidget(_parent)
-    , parent_(_parent)
+SplitContainer::DropOverlayPoly::DropOverlayPoly(SplitContainer *const parent)
+    : QWidget(parent)
+    , parent_(parent)
     , mouseOverPoint_(-10000, -10000)
 {
     this->setMouseTracking(true);
@@ -3177,17 +3175,17 @@ void SplitContainer::DropOverlayPoly::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
-void SplitContainer::DropOverlayPoly::setRects(std::vector<DropRectPoly> &&_rects)
+void SplitContainer::DropOverlayPoly::setRects(std::vector<DropRectPoly> &&rects)
 {
-    this->rects_ = std::move(_rects);
+    this->rects_ = std::move(rects);
 }
 
-SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const _parent, NodeContainer::ContainerResizeView _containerView, const QRect _rect)
-    : QWidget(_parent)
-    , containerView_(_containerView)
-    , parent_(_parent)
+SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const parent, NodeContainer::ContainerResizeView containerView, const QRect rect)
+    : QWidget(parent)
+    , containerView_(containerView)
+    , parent_(parent)
 {
-    this->setGeometry(_rect);
+    this->setGeometry(rect);
     this->setMouseTracking(true);
     this->hide();
 }
@@ -3324,12 +3322,12 @@ void SplitContainer::NodeContainer::ContainerResizeView::callResetFlexWeights()
     this->container_->resetFlexWeights();
 }
 
-SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView(NodeContainer *const _container, const size_t _nodeIndex, const QRect &_area)
-    : effectiveArea_(_area)
-    , container_(_container)
-    , sourceFlexRegister_(&container_->flexWeights_[_nodeIndex])
-    , neighborFlexRegister_(&container_->flexWeights_[_nodeIndex-1])
-    , axis_(_container->axis_)
+SplitContainer::NodeContainer::ContainerResizeView::ContainerResizeView(NodeContainer *const container, const size_t nodeIndex, const QRect &area)
+    : effectiveArea_(area)
+    , container_(container)
+    , sourceFlexRegister_(&container_->flexWeights_[nodeIndex])
+    , neighborFlexRegister_(&container_->flexWeights_[nodeIndex-1])
+    , axis_(container->axis_)
 {}
 
 }  // namespace chatterino

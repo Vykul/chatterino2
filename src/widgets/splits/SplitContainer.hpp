@@ -95,9 +95,9 @@ private:
         QRect rect;
         TreePosition::RelativeNode position;
 
-        DropRectPoly(const QRect &_rect, const TreePosition::RelativeNode &_position)
-            : rect(_rect)
-            , position(_position)
+        DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position)
+            : rect(rect)
+            , position(position)
         {
         }
     };
@@ -117,15 +117,15 @@ private:
     struct ResizeRectPoly final {
         QRect rect;
         NodeContainer *container;
-        // TODO: change to node pointer
+        // TODO: change index to node pointer
         size_t childIndex;
         bool isVertical;
 
-        ResizeRectPoly(const QRect &_rect, NodeContainer *_container, size_t _childIndex, bool _isVertical)
-            : rect(_rect)
-            , container(_container)
-            , childIndex(_childIndex)
-            , isVertical(_isVertical)
+        ResizeRectPoly(const QRect &rect, NodeContainer *container, size_t childIndex, bool isVertical)
+            : rect(rect)
+            , container(container)
+            , childIndex(childIndex)
+            , isVertical(isVertical)
         {
         }
     };
@@ -197,31 +197,31 @@ public:
     struct NodeBase : public std::enable_shared_from_this<NodeBase> {
     protected:
         NodeBase();
-        NodeBase(NodeContainer *_parent);
+        NodeBase(NodeContainer *parent);
 
     public:
         virtual ~NodeBase() = default;
 
         NodeContainer *getParent() const;
         virtual bool isContainer() const = 0;
-        virtual bool isOrContainsNode(const NodeBase *_node) const;
+        virtual bool isOrContainsNode(const NodeBase *node) const;
 
-        virtual NodeBase *findNodeContainingSplit(const Split *_split) = 0;
+        virtual NodeBase *findNodeContainingSplit(const Split *split) = 0;
 
         virtual void fetchGuiRects(QList<QRect> &rects) const = 0;
         virtual void focusSplit() const = 0;
         virtual void layout(const QRect &allottedArea,
-                            float _scale,
+                            float scale,
                             bool addSpacing,
                             std::vector<DropRectPoly> &containerDropRects,
                             std::vector<DropRectPoly> &splitDropRects,
                             std::vector<ResizeRectPoly> &resizeRects) = 0;
 
         virtual NodeDescriptorPoly buildDescriptor() const = 0;
-        virtual void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) = 0;
+        virtual void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) = 0;
 
     protected:
-        virtual qreal getSize(bool _isVertical) const = 0;
+        virtual qreal getSize(bool isVertical) const = 0;
 
     private:
         QRect geometry_;
@@ -236,25 +236,25 @@ public:
         enum class Axis : bool { Horizontal, Vertical };
 
         NodeContainer();
-        NodeContainer(NodeContainer *_parent);
+        NodeContainer(NodeContainer *parent);
         NodeContainer(NodeContainer &&other) noexcept;
 
         const std::vector<std::shared_ptr<NodeBase>> &getChildren() const;
         bool isContainer() const final;
-        bool isOrContainsNode(const NodeBase *_node) const final;
+        bool isOrContainsNode(const NodeBase *node) const final;
         bool isParallel(SplitDirection direction) const;
         bool isVertical() const;
 
-        NodeBase *findNodeContainingSplit(const Split *_split) final;
+        NodeBase *findNodeContainingSplit(const Split *split) final;
 
-        void appendSplit(Split *_split, SplitDirection _direction);
-        void insertSplit(Split *_split, SplitDirection _direction, const NodeBase *relNode);
-        TreePosition::RelativeNode releaseSplit(Split *_split);
+        void appendSplit(Split *split, SplitDirection direction);
+        void insertSplit(Split *split, SplitDirection direction, const NodeBase *relNode);
+        TreePosition::RelativeNode releaseSplit(Split *split);
 
         void fetchGuiRects(QList<QRect> &rects) const final;
         void focusSplit() const final;
         void layout(const QRect &allottedArea,
-                    float _scale,
+                    float scale,
                     bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
@@ -262,10 +262,10 @@ public:
         void resetFlexWeights();
 
         NodeDescriptorPoly buildDescriptor() const final;
-        void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
+        void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) final;
 
     protected:
-        qreal getSize(bool _isVertical) const final;
+        qreal getSize(bool isVertical) const final;
 
     private:
         friend class SplitContainer;
@@ -281,17 +281,17 @@ public:
 
         qreal getChildrensTotalFlex() const;
 
-        void insertSplit(Split *_split,
-                         SplitDirection _direction,
-                         unsigned int _index);
+        void insertSplit(Split *split,
+                         SplitDirection direction,
+                         unsigned int index);
         void flattenChild(NodeContainer *subcontainer);
 
         // Clamps the flex values ensuring they're never below 0
         void clamp();
-        void setAxis(SplitDirection _direction);
+        void setAxis(SplitDirection direction);
 
     public:
-        std::optional<const ContainerResizeView> createResizeView(size_t _nodeIndex);
+        std::optional<const ContainerResizeView> createResizeView(size_t nodeIndex);
 
         struct ContainerResizeView {
             ContainerResizeView() = delete;
@@ -308,7 +308,7 @@ public:
         private:
             friend struct NodeContainer;
 
-            ContainerResizeView(NodeContainer *_container, size_t _nodeIndex, const QRect &_area);
+            ContainerResizeView(NodeContainer *container, size_t nodeIndex, const QRect &area);
 
             // TODO: make these const if we can remove reusing memory for new handles in layout
             QRect effectiveArea_;
@@ -321,27 +321,27 @@ public:
 
     struct NodeData final : public NodeBase {
         NodeData();
-        NodeData(Split *_split, NodeContainer *_parent);
+        NodeData(Split *split, NodeContainer *parent);
 
         Split *getSplit() const;
         bool isContainer() const final;
 
-        NodeBase *findNodeContainingSplit(const Split *_split) final;
+        NodeBase *findNodeContainingSplit(const Split *split) final;
 
         void fetchGuiRects(QList<QRect> &rects) const final;
         void focusSplit() const final;
         void layout(const QRect &allottedArea,
-                    float _scale,
+                    float scale,
                     bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
                     std::vector<ResizeRectPoly> &resizeRects) final;
 
         NodeDescriptorPoly buildDescriptor() const final;
-        void initializeFromDescriptor(const NodeDescriptorPoly &_descriptor, SplitContainer *splitOwner) final;
+        void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) final;
 
     protected:
-        qreal getSize(bool _isVertical) const final;
+        qreal getSize(bool isVertical) const final;
 
     private:
         friend class SplitContainer;
@@ -380,8 +380,8 @@ private:
 
         pajlada::Signals::NoArgSignal dragEnded;
 
-        DropOverlayPoly(SplitContainer *_parent = nullptr);
-        void setRects(std::vector<SplitContainer::DropRectPoly> &&_rects);
+        DropOverlayPoly(SplitContainer *parent = nullptr);
+        void setRects(std::vector<SplitContainer::DropRectPoly> &&rects);
 
     protected:
         void dragEnterEvent(QDragEnterEvent *event) final;
@@ -429,9 +429,9 @@ private:
         // Used to center the handle along split borders
         static constexpr unsigned int BORDER_OFFSET = DEFAULT_WIDTH / 2;
 
-        ResizeHandlePoly(SplitContainer *_parent,
-                         NodeContainer::ContainerResizeView _containerView,
-                         QRect _rect);
+        ResizeHandlePoly(SplitContainer *parent,
+                         NodeContainer::ContainerResizeView containerView,
+                         QRect rect);
 
         void setVertical(bool isVertical);
         void setContainerView(const NodeContainer::ContainerResizeView &containerView);
