@@ -43,7 +43,7 @@ private:
 public:
     struct Node;
     struct NodeContainer;
-    struct NodeData;
+    struct SplitNode;
 
     struct TreePosition {
     private:
@@ -306,9 +306,9 @@ public:
         };
     };
 
-    struct NodeData final : public NodeBase {
-        NodeData();
-        NodeData(Split *split, NodeContainer *parent);
+    struct SplitNode final : public NodeBase {
+        SplitNode();
+        SplitNode(Split *split, NodeContainer *parent);
 
         Split *getSplit() const;
         bool isContainer() const final;
