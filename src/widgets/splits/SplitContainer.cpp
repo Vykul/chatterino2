@@ -2467,7 +2467,6 @@ void SplitContainer::NodeContainer::appendSplit(Split *const split, const SplitD
     this->insertSplit(split, direction, index);
 }
 
-// TODO: make relNode default nullptr, and add appendSplit logic if so?
 void SplitContainer::NodeContainer::insertSplit(Split *const split, const SplitDirection direction, const NodeBase *const relNode)
 {
     auto &children = this->children_;
@@ -2890,9 +2889,13 @@ void SplitContainer::NodeContainer::insertSplit(Split *const split,
                                                 const SplitDirection direction,
                                                 const unsigned int index)
 {
-    /* Initialize locals */
-    auto insertNode = [split, direction](NodeContainer *const container,
-                                           unsigned int index) -> void {
+    /* Define helper functions */
+    static constexpr auto insertNode =
+        [](NodeContainer *const container,
+           Split *const split,
+           const SplitDirection direction,
+           unsigned int index) -> void
+    {
         if (index >= container->children_.size()) {
             return;
         }
@@ -2910,27 +2913,33 @@ void SplitContainer::NodeContainer::insertSplit(Split *const split,
         }
     };
 
-    auto nestNode = [&insertNode](NodeContainer *const container,
-                                  const unsigned int index,
-                                  const Axis newAxis) -> void {
+    static constexpr auto nestNode =
+        [](NodeContainer *const container,
+           Split *const split,
+           const SplitDirection direction,
+           const unsigned int index,
+           const Axis newAxis) -> void
+    {
         auto &children = container->children_;
         auto &flexWeights = container->flexWeights_;
 
-        // children[children.size()] or children.end() will be used as the entry point for outer-boundary splitting
+        // children[children.size()] will be used as the entry point for outer-boundary splitting
+        /* Nest container's self */
         if (index == children.size()) {
-            /* Transfer my state to a clone, then nest it in my children and set my new state */
+            /* Transfer container's state to a clone */
             auto clone = std::make_shared<NodeContainer>(std::move(*container));
             clone->parent_ = container;
 
+            /* Nest the clone in container's children and set container's new state */
             container->axis_ = newAxis;
             children.emplace_back(std::move(clone));
             flexWeights.emplace_back(NodeContainer::DEFAULT_FLEX);
 
-            insertNode(container, 0);
+            insertNode(container, split, direction, 0);
         }
-        // TODO: Better wording?
         // All valid indexes will be used for intra-split splitting
-        else {
+        /* Nest a child of container */
+        else if (index < children.size()) {
             /* Create a new container to hold the new split and the node being split from */
             auto subcontainer = std::make_shared<NodeContainer>(container);
             subcontainer->axis_ = newAxis;
@@ -2938,12 +2947,12 @@ void SplitContainer::NodeContainer::insertSplit(Split *const split,
             auto &nodeToNest = children[index];
             nodeToNest->parent_ = subcontainer.get();
 
+            /* Insert both nodes into subcontainer */
             subcontainer->children_.emplace_back(std::move(nodeToNest));
             subcontainer->flexWeights_.emplace_back(NodeContainer::DEFAULT_FLEX);
+            insertNode(subcontainer.get(), split, direction, 0);
 
-            insertNode(subcontainer.get(), 0);
-
-            /* Nest the new container in us by overwriting the old node position */
+            /* Nest subcontainer in us by overwriting the old node position */
             children[index] = std::move(subcontainer);
         }
     };
@@ -2954,12 +2963,13 @@ void SplitContainer::NodeContainer::insertSplit(Split *const split,
         {
             case SplitDirection::Above:
             case SplitDirection::Below: {
-                insertNode(this, index);
+                insertNode(this, split, direction, index);
                 break;
             }
             case SplitDirection::Left:
             case SplitDirection::Right: {
-                nestNode(this, index, Axis::Horizontal);
+                nestNode(this, split, direction, index, Axis::Horizontal);
+                break;
             }
         }
     }
@@ -2968,12 +2978,12 @@ void SplitContainer::NodeContainer::insertSplit(Split *const split,
         {
             case SplitDirection::Left:
             case SplitDirection::Right: {
-                insertNode(this, index);
+                insertNode(this, split, direction, index);
                 break;
             }
             case SplitDirection::Above:
             case SplitDirection::Below: {
-                nestNode(this, index, Axis::Vertical);
+                nestNode(this, split, direction, index, Axis::Vertical);
                 break;
             }
         }
