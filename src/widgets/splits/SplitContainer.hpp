@@ -189,7 +189,8 @@ private:
     public:
         virtual ~NodeBase() = default;
 
-        ContainerNode *getParent() const;
+        ContainerNode *parent() const;
+
         virtual bool isContainer() const = 0;
         virtual bool isOrContainsNode(const NodeBase *node) const;
 
@@ -208,7 +209,7 @@ private:
         virtual void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) = 0;
 
     protected:
-        virtual qreal getSize(bool isVertical) const = 0;
+        virtual qreal size(bool isVertical) const = 0;
 
     private:
         QRect geometry_;
@@ -227,7 +228,8 @@ public:
         ContainerNode(ContainerNode *parent);
         ContainerNode(ContainerNode &&other) noexcept;
 
-        const std::vector<std::shared_ptr<NodeBase>> &getChildren() const;
+        const std::vector<std::shared_ptr<NodeBase>> &children() const;
+
         bool isContainer() const final;
         bool isOrContainsNode(const NodeBase *node) const final;
         bool isParallel(SplitDirection direction) const;
@@ -253,7 +255,7 @@ public:
         void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) final;
 
     protected:
-        qreal getSize(bool isVertical) const final;
+        qreal size(bool isVertical) const final;
 
     private:
         friend class SplitContainer;
@@ -284,13 +286,13 @@ public:
         struct ContainerResizeView {
             ContainerResizeView() = delete;
 
-            /* Interface for container's member variables */
+            // Interface for container's member variables
             QRect &area();
             qreal* sourceFlexRegister();
             qreal* neighborFlexRegister();
             Axis axis();
 
-            /* Interface for container's member functions */
+            // Interface for container's member functions
             void callResetFlexWeights();
 
         private:
@@ -310,7 +312,8 @@ public:
         SplitNode();
         SplitNode(Split *split, ContainerNode *parent);
 
-        Split *getSplit() const;
+        Split *split() const;
+
         bool isContainer() const final;
 
         NodeBase *findNodeContainingSplit(const Split *split) final;
@@ -328,7 +331,7 @@ public:
         void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) final;
 
     protected:
-        qreal getSize(bool isVertical) const final;
+        qreal size(bool isVertical) const final;
 
     private:
         friend class SplitContainer;

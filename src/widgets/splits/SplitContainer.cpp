@@ -594,7 +594,7 @@ void SplitContainer::selectSplitRecursive(Node *node, SplitDirection direction)
 
 void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const SplitDirection direction)
 {
-    const auto *const container = node->getParent();
+    const auto *const container = node->parent();
     if (container == nullptr) {
         return;
     }
@@ -2294,7 +2294,7 @@ void SplitContainer::ResizeHandle::resetFlex()
 // NodeBase
 //
 
-SplitContainer::ContainerNode *SplitContainer::NodeBase::getParent() const
+SplitContainer::ContainerNode *SplitContainer::NodeBase::parent() const
 {
     return this->parent_;
 }
@@ -2351,7 +2351,7 @@ SplitContainer::ContainerNode::ContainerNode(ContainerNode &&other) noexcept
     other.flexWeights_.clear();
 }
 
-const std::vector<std::shared_ptr<SplitContainer::NodeBase>> &SplitContainer::ContainerNode::getChildren() const
+const std::vector<std::shared_ptr<SplitContainer::NodeBase>> &SplitContainer::ContainerNode::children() const
 {
     return this->children_;
 }
@@ -2665,7 +2665,7 @@ void SplitContainer::ContainerNode::focusSplit() const
     }
 }
 
-qreal SplitContainer::ContainerNode::getSize(const bool isVertical) const
+qreal SplitContainer::ContainerNode::size(const bool isVertical) const
 {
     return isVertical ? this->geometry_.height() : this->geometry_.width();
 }
@@ -2689,7 +2689,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
     {
         // TODO: maybe remove this and revert to using QRectF::toRect() to emplace
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
-        const qreal offset = qRound(std::min<qreal>(this->getSize(!isVertical) * 0.1,
+        const qreal offset = qRound(std::min<qreal>(this->size(!isVertical) * 0.1,
                                                     static_cast<qreal>(scale * 24)));
 
         /* Create outer-boundary DropRects for this container */
@@ -2752,13 +2752,13 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
     qreal totalSize = 0;
     for (const auto &childFlex : this->flexWeights_) {
         // TODO: remove this int-cast truncation bug; using to mirror old structure code
-        totalSize = int(totalSize) + std::max<qreal>(this->getSize(isVertical) /
+        totalSize = int(totalSize) + std::max<qreal>(this->size(isVertical) /
                                                          std::max<qreal>(0.0001, totalFlex) *
                                                          childFlex,
                                                      minSize);
     }
     totalSize = std::max<qreal>(0.0001, totalSize);
-    const qreal sizeMultiplier = this->getSize(isVertical) / totalSize;
+    const qreal sizeMultiplier = this->size(isVertical) / totalSize;
 
     auto pos = static_cast<int>(isVertical ? nodesRectF.top() : nodesRectF.left());
     for (size_t i = 0; i < children.size(); ++i) {
@@ -2790,7 +2790,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
                       containerDropRects,
                       splitDropRects,
                       resizeRects);
-        pos += child->getSize(isVertical);
+        pos += child->size(isVertical);
 
         /* Add resize rects */
         if (child != children.front())
@@ -3001,12 +3001,12 @@ SplitContainer::SplitNode::SplitNode(Split *const split, ContainerNode *const pa
 {
 }
 
-Split *SplitContainer::SplitNode::getSplit() const
+Split *SplitContainer::SplitNode::split() const
 {
     return this->split_;
 }
 
-qreal SplitContainer::SplitNode::getSize(const bool isVertical) const
+qreal SplitContainer::SplitNode::size(const bool isVertical) const
 {
     return isVertical ? this->geometry_.height() : this->geometry_.width();
 }
