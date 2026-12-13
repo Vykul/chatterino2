@@ -47,24 +47,35 @@ SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
     this->signalHolder_.managedConnect(
         Split::modifierStatusChanged, [this](auto modifiers) {
             if (this->testingPolyMode_) {
-                this->layoutPoly();
-                if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+                if (modifiers == Qt::NoModifier ||
+                    modifiers == SHOW_RESIZE_HANDLES_MODIFIERS ||
+                    modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
                 {
-                    for (auto &handlePoly : this->resizeHandlesPoly_)
-                    {
-                        handlePoly->show();
-                        handlePoly->raise();
-                    }
-                }
-                else
-                {
-                    for (auto &handlePoly : this->resizeHandlesPoly_)
-                    {
-                        handlePoly->hide();
+                    /* Layout when setting or unsetting a split modifier */
+                    this->layoutPoly();
 
-                        // Resize split modifier was released, ensure no resize handle has
-                        // isMouseDown_ set to true
-                        handlePoly->isMouseDown_ = false;
+                    if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+                    {
+                        for (const auto &handlePoly : this->resizeHandlesPoly_)
+                        {
+                            handlePoly->show();
+                            handlePoly->raise();
+                        }
+                    }
+                    else if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+                    {
+                        this->setCursor(Qt::PointingHandCursor);
+                    }
+                    else {
+                        /* Unset resize modifier */
+                        for (const auto &handlePoly : this->resizeHandlesPoly_)
+                        {
+                            handlePoly->hide();
+                            handlePoly->isMouseDown_ = false;
+                        }
+
+                        /* Unset split overlay modifier */
+                        this->unsetCursor();
                     }
                 }
             }
@@ -89,15 +100,15 @@ SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
                         handle->isMouseDown_ = false;
                     }
                 }
-            }
 
-            if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
-            {
-                this->setCursor(Qt::PointingHandCursor);
-            }
-            else
-            {
-                this->unsetCursor();
+                if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+                {
+                    this->setCursor(Qt::PointingHandCursor);
+                }
+                else
+                {
+                    this->unsetCursor();
+                }
             }
         });
 
@@ -920,15 +931,6 @@ void SplitContainer::layoutPoly()
                         resizeRect.rect
                         ));
                 handle->setVertical(resizeRect.isVertical);
-            }
-        }
-
-        /* Display our resize handles if requested */
-        for (const auto &handle: this->resizeHandlesPoly_) {
-            if (Split::modifierStatus == SHOW_RESIZE_HANDLES_MODIFIERS)
-            {
-                handle->show();
-                handle->raise();
             }
         }
     }
