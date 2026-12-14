@@ -871,7 +871,7 @@ void SplitContainer::layoutPoly()
     std::vector<DropRectPoly> containerDropRects;
     std::vector<DropRectPoly> splitDropRects;
     splitDropRects.reserve(this->splits_.size());
-    std::vector<ResizeRectPoly> resizeRects;
+    std::vector<ResizeHandleKit> resizeKits;
     const bool addSpacing =
         Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_;
 
@@ -880,7 +880,7 @@ void SplitContainer::layoutPoly()
                                 addSpacing,
                                 containerDropRects,
                                 splitDropRects,
-                                resizeRects);
+                                resizeKits);
 
     /* Set our container appendages */
     this->dropRectsPoly_ = containerDropRects;
@@ -890,13 +890,13 @@ void SplitContainer::layoutPoly()
     this->overlayPoly_.setRects(std::move(containerDropRects));
 
     /* Create our resize handles between nodes */
-    if (!resizeRects.empty()) {
+    if (!resizeKits.empty()) {
         /* Prepare space to set our new resize handles */
-        if (this->resizeHandlesPoly_.size() > resizeRects.size()) {
-            this->resizeHandlesPoly_.resize(resizeRects.size());
+        if (this->resizeHandlesPoly_.size() > resizeKits.size()) {
+            this->resizeHandlesPoly_.resize(resizeKits.size());
         }
         else {
-            this->resizeHandlesPoly_.reserve(resizeRects.size());
+            this->resizeHandlesPoly_.reserve(resizeKits.size());
         }
 
         /* Reassign our current memory to new resize handles */
@@ -910,27 +910,27 @@ void SplitContainer::layoutPoly()
         //       need to be made and only modify some data.
         size_t i = 0;
         for (const auto &handle : this->resizeHandlesPoly_) {
-            auto resizeRect = resizeRects[i];
-            handle->setGeometry(resizeRect.rect);
-            handle->setVertical(resizeRect.isVertical);
+            const auto kit = resizeKits.at(i);
+            handle->setGeometry(kit.rect);
+            handle->setVertical(kit.isVertical);
 
-            if (const auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
+            if (const auto containerView = kit.container->createResizeView(kit.childIndex)) {
                 handle->setContainerView(containerView.value());
             }
 
             ++i;
         }
         /* Create new handles */
-        for (; i < resizeRects.size(); ++i) {
-            const auto resizeRect = resizeRects[i];
-            if (auto containerView = resizeRect.container->createResizeView(resizeRect.childIndex)) {
+        for (; i < resizeKits.size(); ++i) {
+            const auto kit = resizeKits.at(i);
+            if (auto containerView = kit.container->createResizeView(kit.childIndex)) {
                 const auto &handle = this->resizeHandlesPoly_.emplace_back(
                     std::make_unique<ResizeHandlePoly>(
                         this,
                         containerView.value(),
-                        resizeRect.rect
+                        kit.rect
                         ));
-                handle->setVertical(resizeRect.isVertical);
+                handle->setVertical(kit.isVertical);
             }
         }
     }
@@ -2672,7 +2672,7 @@ qreal SplitContainer::ContainerNode::size(const bool isVertical) const
     return isVertical ? this->geometry_.height() : this->geometry_.width();
 }
 
-void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeHandleKit> &resizeKits)
 {
     const auto &children = this->children_;
 
@@ -2791,7 +2791,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
                       addSpacing,
                       containerDropRects,
                       splitDropRects,
-                      resizeRects);
+                      resizeKits);
         pos += child->size(isVertical);
 
         /* Add resize rects */
@@ -2807,7 +2807,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
                                   ResizeHandlePoly::DEFAULT_WIDTH,
                                   nodesRectF.height());
 
-            resizeRects.push_back(ResizeRectPoly(r, this, i, isVertical));
+            resizeKits.push_back(ResizeHandleKit(r, this, i, isVertical));
         }
 
         /* Normalize flex */
@@ -3037,7 +3037,7 @@ SplitContainer::NodeBase *SplitContainer::SplitNode::findNodeContainingSplit(con
     return nullptr;
 }
 
-void SplitContainer::SplitNode::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeRectPoly> &resizeRects)
+void SplitContainer::SplitNode::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeHandleKit> &resizeKits)
 {
     // 'this' geometry will be used for visuals like painting borders
     this->geometry_ = allottedArea;
@@ -3342,7 +3342,7 @@ SplitContainer::ContainerNode::ContainerResizeView::ContainerResizeView(Containe
     , axis_(container->axis_)
 {}
 
-SplitContainer::ResizeRectPoly::ResizeRectPoly(const QRect &rect, ContainerNode *const container, const size_t childIndex, const bool isVertical)
+SplitContainer::ResizeHandleKit::ResizeHandleKit(const QRect &rect, ContainerNode *const container, const size_t childIndex, const bool isVertical)
     : rect(rect)
     , container(container)
     , childIndex(childIndex)

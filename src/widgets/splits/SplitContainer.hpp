@@ -109,13 +109,13 @@ private:
         {
         }
     };
-    struct ResizeRectPoly final {
+    struct ResizeHandleKit final {
         QRect rect;
         ContainerNode *container;
         size_t childIndex;
         bool isVertical;
 
-        ResizeRectPoly(const QRect &rect, ContainerNode *container, size_t childIndex, bool isVertical);
+        ResizeHandleKit(const QRect &rect, ContainerNode *container, size_t childIndex, bool isVertical);
     };
 
 public:
@@ -203,7 +203,7 @@ private:
                             bool addSpacing,
                             std::vector<DropRectPoly> &containerDropRects,
                             std::vector<DropRectPoly> &splitDropRects,
-                            std::vector<ResizeRectPoly> &resizeRects) = 0;
+                            std::vector<ResizeHandleKit> &resizeKits) = 0;
 
         virtual NodeDescriptorPoly buildDescriptor() const = 0;
         virtual void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) = 0;
@@ -248,7 +248,7 @@ public:
                     bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
-                    std::vector<ResizeRectPoly> &resizeRects) final;
+                    std::vector<ResizeHandleKit> &resizeKits) final;
         void resetFlexWeights();
 
         NodeDescriptorPoly buildDescriptor() const final;
@@ -325,7 +325,7 @@ public:
                     bool addSpacing,
                     std::vector<DropRectPoly> &containerDropRects,
                     std::vector<DropRectPoly> &splitDropRects,
-                    std::vector<ResizeRectPoly> &resizeRects) final;
+                    std::vector<ResizeHandleKit> &resizeKits) final;
 
         NodeDescriptorPoly buildDescriptor() const final;
         void initializeFromDescriptor(const NodeDescriptorPoly &descriptor, SplitContainer *splitOwner) final;
