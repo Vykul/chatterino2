@@ -422,7 +422,7 @@ void SplitContainer::setSelected(Split *const split)
         if (NodeBase *node = this->baseNodePoly_->findNodeContainingSplit(split))
         {
             node->focusSplit();    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
-            this->setPreferedTargetRecursivePoly(node);
+            this->setPreferredTargetRecursivePoly(node);
         }
     }
     else {
@@ -444,13 +444,13 @@ void SplitContainer::setPreferedTargetRecursive(Node *node)
     }
 }
 
-void SplitContainer::setPreferedTargetRecursivePoly(NodeBase *const node)
+void SplitContainer::setPreferredTargetRecursivePoly(NodeBase *const node)
 {
     if (node->parent_ != nullptr)
     {
-        node->parent_->preferedFocusTarget_ = node;
+        node->parent_->preferredFocusTarget_ = node;
 
-        this->setPreferedTargetRecursivePoly(node->parent_);
+        this->setPreferredTargetRecursivePoly(node->parent_);
     }
 }
 
@@ -2322,19 +2322,19 @@ SplitContainer::NodeBase::NodeBase(ContainerNode *const parent)
 
 SplitContainer::ContainerNode::ContainerNode()
     : NodeBase()
-    , preferedFocusTarget_(nullptr)
+    , preferredFocusTarget_(nullptr)
 {
 }
 
 SplitContainer::ContainerNode::ContainerNode(ContainerNode *const parent)
     : NodeBase(parent)
-    , preferedFocusTarget_(nullptr)
+    , preferredFocusTarget_(nullptr)
 {
 }
 
 SplitContainer::ContainerNode::ContainerNode(ContainerNode &&other) noexcept
     : NodeBase(other.parent_)
-    , preferedFocusTarget_(other.preferedFocusTarget_)
+    , preferredFocusTarget_(other.preferredFocusTarget_)
     , axis_(other.axis_)
     , children_(std::move(other.children_))
     , flexWeights_(std::move(other.flexWeights_))
@@ -2347,7 +2347,7 @@ SplitContainer::ContainerNode::ContainerNode(ContainerNode &&other) noexcept
 
     /* Set state of other */
     other.parent_ = nullptr;
-    other.preferedFocusTarget_ = nullptr;
+    other.preferredFocusTarget_ = nullptr;
     // axis_ is meaningless without children. It will be updated if 'other' has continued use.
     other.children_.clear();
     other.flexWeights_.clear();
@@ -2508,7 +2508,7 @@ void SplitContainer::ContainerNode::flattenChild(ContainerNode *const subcontain
     (*iter)->parent_ = this;
 
     subcontainer->parent_ = nullptr;
-    subcontainer->preferedFocusTarget_ = nullptr;
+    subcontainer->preferredFocusTarget_ = nullptr;
     subcontainer->children_.clear();
     subcontainer->flexWeights_.clear();
 }
@@ -2582,7 +2582,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::ContainerNode::releas
 
                 /* Set new state */
                 container->axis_ = subcontainer->axis_;
-                container->preferedFocusTarget_ = subcontainer->preferedFocusTarget_;
+                container->preferredFocusTarget_ = subcontainer->preferredFocusTarget_;
                 container->children_ = std::move(subcontainer->children_);
                 container->flexWeights_ = std::move(subcontainer->flexWeights_);
                 for (const auto &node : container->children_)
@@ -2595,7 +2595,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::ContainerNode::releas
 
                 /* Set state of subcontainer */
                 subcontainer->parent_ = nullptr;
-                subcontainer->preferedFocusTarget_ = nullptr;
+                subcontainer->preferredFocusTarget_ = nullptr;
                 // axis_ is meaningless without children. It will be updated if 'subcontainer' has continued use.
                 subcontainer->children_.clear();
                 subcontainer->flexWeights_.clear();
@@ -2651,7 +2651,7 @@ void SplitContainer::ContainerNode::focusSplit() const
     const auto nodeIter = std::ranges::find_if(
         this->children_,
         // NOTE: overkill but want to test constifying everything; copy makes const pointer
-        [target = static_cast<const NodeBase*>(this->preferedFocusTarget_)]
+        [target = static_cast<const NodeBase*>(this->preferredFocusTarget_)]
         (const auto &other) {
             return target == other.get();
         });

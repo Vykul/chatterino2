@@ -262,7 +262,7 @@ public:
 
         static constexpr qreal DEFAULT_FLEX = 1.0;
 
-        NodeBase *preferedFocusTarget_{};
+        NodeBase *preferredFocusTarget_{};
         Axis axis_{Axis::Horizontal};
 
         // Parallel vectors
@@ -530,7 +530,7 @@ private:
     void focusSplitRecursive(Node *node);
 
     void setPreferedTargetRecursive(Node *node);
-    void setPreferedTargetRecursivePoly(NodeBase *node);
+    void setPreferredTargetRecursivePoly(NodeBase *node);
 
     void paintSplitBorder(Node *node, QPainter *painter);
     void paintSplitBordersPoly(QPainter *painter) const;
