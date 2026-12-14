@@ -47,36 +47,33 @@ SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
     this->signalHolder_.managedConnect(
         Split::modifierStatusChanged, [this](auto modifiers) {
             if (this->testingPolyMode_) {
-                if (modifiers == Qt::NoModifier ||
-                    modifiers == SHOW_RESIZE_HANDLES_MODIFIERS ||
-                    modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+                /* Layout when setting or unsetting a split modifier */
+                this->layoutPoly();
+
+                if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
                 {
-                    /* Layout when setting or unsetting a split modifier */
-                    this->layoutPoly();
-
-                    if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+                    for (const auto &handlePoly : this->resizeHandlesPoly_)
                     {
-                        for (const auto &handlePoly : this->resizeHandlesPoly_)
-                        {
-                            handlePoly->show();
-                            handlePoly->raise();
-                        }
+                        handlePoly->show();
+                        handlePoly->raise();
                     }
-                    else if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+                }
+                else {
+                    /* Unset resize handle modifier */
+                    for (const auto &handlePoly : this->resizeHandlesPoly_)
                     {
-                        this->setCursor(Qt::PointingHandCursor);
+                        handlePoly->hide();
+                        handlePoly->setMouseDown(false);
                     }
-                    else {
-                        /* Unset resize modifier */
-                        for (const auto &handlePoly : this->resizeHandlesPoly_)
-                        {
-                            handlePoly->hide();
-                            handlePoly->setMouseDown(false);
-                        }
+                }
 
-                        /* Unset split overlay modifier */
-                        this->unsetCursor();
-                    }
+                if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+                {
+                    this->setCursor(Qt::PointingHandCursor);
+                }
+                else {
+                    /* Unset split overlay modifier */
+                    this->unsetCursor();
                 }
             }
             else {
