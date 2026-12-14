@@ -309,8 +309,7 @@ public:
     };
 
     struct SplitNode final : public NodeBase {
-        SplitNode();
-        SplitNode(Split *split, ContainerNode *parent);
+        SplitNode(ContainerNode *parent, Split *split = nullptr);
 
         Split *split() const;
 

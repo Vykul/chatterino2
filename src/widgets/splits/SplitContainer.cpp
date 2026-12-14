@@ -1505,7 +1505,7 @@ std::shared_ptr<SplitContainer::NodeBase> SplitContainer::mapToPolyRecurse(const
                 return nullptr;
             }
             case Node::Type::Split: {
-                return std::make_shared<SplitNode>(currentNode->split_, nullptr);
+                return std::make_shared<SplitNode>(nullptr, currentNode->split_);
             }
         }
     }
@@ -2442,7 +2442,7 @@ void SplitContainer::ContainerNode::appendSplit(Split *const split, const SplitD
 {
     auto &children = this->children_;
     if (children.empty()) {
-        children.emplace_back(std::make_shared<SplitNode>(split, this));
+        children.emplace_back(std::make_shared<SplitNode>(this, split));
         this->flexWeights_.emplace_back(ContainerNode::DEFAULT_FLEX);
         return;
     }
@@ -2473,7 +2473,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split, const SplitD
 {
     auto &children = this->children_;
     if (children.empty()) {
-        children.emplace_back(std::make_shared<SplitNode>(split, this));
+        children.emplace_back(std::make_shared<SplitNode>(this, split));
         this->flexWeights_.emplace_back(ContainerNode::DEFAULT_FLEX);
         return;
     }
@@ -2498,6 +2498,7 @@ void SplitContainer::ContainerNode::flattenChild(ContainerNode *const subcontain
         subcontainer->children_.size() != 1) {
         return;
     }
+
     // Create a shared pointer to prevent subcontainer from being destroyed
     // when reassigning our child through iterator.
     const std::shared_ptr<NodeBase> anchor = *iter;
@@ -2506,7 +2507,6 @@ void SplitContainer::ContainerNode::flattenChild(ContainerNode *const subcontain
     *iter = std::move(subcontainer->children_.back());
     (*iter)->parent_ = this;
 
-    // TODO: create move assignment to move this and remove anchor
     subcontainer->parent_ = nullptr;
     subcontainer->preferedFocusTarget_ = nullptr;
     subcontainer->children_.clear();
@@ -2868,9 +2868,7 @@ void SplitContainer::ContainerNode::initializeFromDescriptor(const NodeDescripto
         {
             if (std::holds_alternative<SplitNodeDescriptorPoly>(childDescriptor))
             {
-                auto splitNode = this->children_.emplace_back(std::make_shared<SplitNode>());
-                // TODO: maybe change order of constructor and make split default nullptr?
-                splitNode->parent_ = this;
+                auto splitNode = this->children_.emplace_back(std::make_shared<SplitNode>(this));
                 splitNode->initializeFromDescriptor(childDescriptor, splitOwner);
             }
             else
@@ -2900,7 +2898,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
             ++index;
         }
         container->children_.emplace(container->children_.begin() + index,
-                                     std::make_shared<SplitNode>(split, container));
+                                     std::make_shared<SplitNode>(container, split));
         container->flexWeights_.emplace(container->flexWeights_.begin() + index,
                                         ContainerNode::DEFAULT_FLEX);
 
@@ -2991,13 +2989,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
 // NodeData
 //
 
-SplitContainer::SplitNode::SplitNode()
-    : NodeBase()
-    , split_(nullptr)
-{
-}
-
-SplitContainer::SplitNode::SplitNode(Split *const split, ContainerNode *const parent)
+SplitContainer::SplitNode::SplitNode(ContainerNode *const parent, Split *const split)
     : NodeBase(parent)
     , split_(split)
 {
