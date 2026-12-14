@@ -258,8 +258,6 @@ public:
         qreal size(bool isVertical) const final;
 
     private:
-        friend class SplitContainer;
-
         static constexpr qreal DEFAULT_FLEX = 1.0;
 
         NodeBase *preferredFocusTarget_{};
@@ -280,6 +278,8 @@ public:
         void clamp();
         void setAxis(SplitDirection direction);
 
+        friend class SplitContainer;
+
     public:
         std::optional<const ContainerResizeView> createResizeView(size_t nodeIndex);
 
@@ -296,8 +296,6 @@ public:
             void callResetFlexWeights();
 
         private:
-            friend struct ContainerNode;
-
             ContainerResizeView(ContainerNode *container, size_t nodeIndex, const QRect &area);
 
             QRect effectiveArea_;
@@ -305,6 +303,8 @@ public:
             qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
             qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
             Axis axis_;
+
+            friend struct ContainerNode;
         };
     };
 
@@ -333,9 +333,9 @@ public:
         qreal size(bool isVertical) const final;
 
     private:
-        friend class SplitContainer;
-
         Split *split_{};
+
+        friend class SplitContainer;
     };
 
 private:
@@ -497,10 +497,12 @@ public:
     NodeDescriptorPoly buildDescriptorPoly() const;
     void applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor);
 
+    // TODO: remove
     void mapToPoly();
+    bool isPolyMode() {return this->testingPolyMode_;};
+
 
     void popup();
-    bool isPolyMode() {return this->testingPolyMode_;};
 
 protected:
     void paintEvent(QPaintEvent *event) override;

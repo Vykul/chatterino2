@@ -155,7 +155,7 @@ void SplitContainer::hideResizeHandles()
     if (this->testingPolyMode_) {
         this->overlayPoly_.hide();
 
-        for (auto &handle : this->resizeHandlesPoly_) {
+        for (const auto &handle : this->resizeHandlesPoly_) {
             handle->hide();
         }
     }
@@ -397,6 +397,7 @@ void SplitContainer::addSplit(Split *const split)
 
     // Intra-split splitting
     conns.managedConnect(
+        // TODO: rename parent to 'source'
         split->insertSplitRequested, [this](const SplitDirection dir, Split *const parent) {
             auto *const s = new Split(this);
             this->testingPolyMode_
@@ -909,14 +910,19 @@ void SplitContainer::layoutPoly()
         //       like resizing. Then we could guarantee that no structural changes
         //       need to be made and only modify some data.
         size_t i = 0;
+        unsigned int invalidHandles = 0;
         for (const auto &handle : this->resizeHandlesPoly_) {
             const auto kit = resizeKits.at(i);
-            handle->setGeometry(kit.rect);
-            handle->setVertical(kit.isVertical);
 
             if (const auto containerView = kit.container->createResizeView(kit.childIndex)) {
                 handle->setContainerView(containerView.value());
             }
+            else {
+                ++invalidHandles;
+                continue;
+            }
+            handle->setGeometry(kit.rect);
+            handle->setVertical(kit.isVertical);
 
             ++i;
         }
@@ -932,6 +938,11 @@ void SplitContainer::layoutPoly()
                         ));
                 handle->setVertical(kit.isVertical);
             }
+        }
+
+        /* Set our vector to only hold valid handles */
+        if (invalidHandles > 0) {
+            this->resizeHandlesPoly_.resize(this->resizeHandlesPoly_.size() - invalidHandles);
         }
     }
 
@@ -3329,8 +3340,8 @@ void SplitContainer::ContainerNode::ContainerResizeView::callResetFlexWeights()
 SplitContainer::ContainerNode::ContainerResizeView::ContainerResizeView(ContainerNode *const container, const size_t nodeIndex, const QRect &area)
     : effectiveArea_(area)
     , container_(container)
-    , sourceFlexRegister_(&container_->flexWeights_[nodeIndex])
-    , neighborFlexRegister_(&container_->flexWeights_[nodeIndex-1])
+    , sourceFlexRegister_(&container_->flexWeights_.at(nodeIndex))
+    , neighborFlexRegister_(&container_->flexWeights_.at(nodeIndex - 1))
     , axis_(container->axis_)
 {}
 
