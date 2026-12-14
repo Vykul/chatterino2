@@ -384,9 +384,6 @@ private:
         SplitContainer *parent_;
         QPoint mouseOverPoint_;
         std::vector<DropRectPoly> rects_;
-
-        // TODO: Remove this
-        friend class SplitContainer;
     };
 
     class ResizeHandle final : public QWidget
@@ -423,8 +420,9 @@ private:
                          ContainerNode::ContainerResizeView containerView,
                          QRect rect);
 
-        void setVertical(bool isVertical);
         void setContainerView(const ContainerNode::ContainerResizeView &containerView);
+        void setMouseDown(bool isMouseDown);
+        void setVertical(bool isVertical);
 
     protected:
         void mouseMoveEvent(QMouseEvent *event) final;
@@ -434,8 +432,6 @@ private:
         void paintEvent(QPaintEvent *event) final;
 
     private:
-        friend class SplitContainer;
-
         void resetFlex();
 
         ContainerNode::ContainerResizeView containerView_;

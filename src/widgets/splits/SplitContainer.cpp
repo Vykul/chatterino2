@@ -71,7 +71,7 @@ SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
                         for (const auto &handlePoly : this->resizeHandlesPoly_)
                         {
                             handlePoly->hide();
-                            handlePoly->isMouseDown_ = false;
+                            handlePoly->setMouseDown(false);
                         }
 
                         /* Unset split overlay modifier */
@@ -395,7 +395,7 @@ void SplitContainer::addSplit(Split *const split)
             }
         });
 
-    /* Intra-split splitting */
+    // Intra-split splitting
     conns.managedConnect(
         split->insertSplitRequested, [this](const SplitDirection dir, Split *const parent) {
             auto *const s = new Split(this);
@@ -963,7 +963,7 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
 
             //            this->setCursor(QCursor(Qt::ArrowCursor));
         }
-        /* Outer-boundary splitting */
+        // Outer-boundary splitting
         else
         {
             if (this->testingPolyMode_) {
@@ -2713,7 +2713,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
                       nodesRectF.height()),
                 TreePosition::RelativeNode{{SplitDirection::Right}, this});
 
-            /* Shrink child rect to fit within our outer-boundary DropRects */
+            /* Shrink nodes rect to fit between our outer-boundary DropRects */
             nodesRectF.setLeft(nodesRectF.left() + offset);
             nodesRectF.setRight(nodesRectF.right() - offset);
         }
@@ -3206,6 +3206,11 @@ void SplitContainer::ResizeHandlePoly::setVertical(const bool isVertical)
 void SplitContainer::ResizeHandlePoly::setContainerView(const ContainerNode::ContainerResizeView &containerView)
 {
     this->containerView_ = containerView;
+}
+
+void SplitContainer::ResizeHandlePoly::setMouseDown(const bool isMouseDown)
+{
+    this->isMouseDown_ = isMouseDown;
 }
 
 void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
