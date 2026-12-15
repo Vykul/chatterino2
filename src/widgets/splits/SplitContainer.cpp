@@ -32,6 +32,11 @@
 
 namespace chatterino {
 
+bool SplitContainer::isVertical(const WidgetAxis axis)
+{
+    return axis == WidgetAxis::Vertical;
+}
+
 SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
     : BaseWidget(parent)
     , overlay_(this)
@@ -1508,7 +1513,7 @@ std::shared_ptr<SplitContainer::NodeBase> SplitContainer::mapToPolyRecurse(const
     }
     auto container = std::make_shared<ContainerNode>(nullptr);
     bool isVertical = currentNode->type_ == Node::Type::VerticalContainer;
-    isVertical ? container->axis_ = ContainerNode::Axis::Vertical : ContainerNode::Axis::Horizontal;
+    isVertical ? container->axis_ = WidgetAxis::Vertical : WidgetAxis::Horizontal;
     for (const auto &child : currentNode->children_) {
         container->flexWeights_.emplace_back(isVertical? child->flexV_ : child->flexH_);
 
@@ -2367,14 +2372,14 @@ bool SplitContainer::ContainerNode::isContainer() const
 
 bool SplitContainer::ContainerNode::isParallel(const SplitDirection direction) const
 {
-    if (this->axis_ == Axis::Horizontal) {
+    if (this->axis_ == WidgetAxis::Horizontal) {
         if (direction == SplitDirection::Left ||
             direction == SplitDirection::Right)
         {
             return true;
         }
     }
-    else if (this->axis_ == Axis::Vertical) {
+    else if (this->axis_ == WidgetAxis::Vertical) {
         if (direction == SplitDirection::Above ||
             direction == SplitDirection::Below)
         {
@@ -2386,7 +2391,7 @@ bool SplitContainer::ContainerNode::isParallel(const SplitDirection direction) c
 
 bool SplitContainer::ContainerNode::isVertical() const
 {
-    return this->axis_ == Axis::Vertical;
+    return SplitContainer::isVertical(this->axis_);
 }
 
 std::optional<const SplitContainer::ContainerNode::ContainerResizeView> SplitContainer::ContainerNode::createResizeView(const size_t nodeIndex)
@@ -2824,11 +2829,11 @@ void SplitContainer::ContainerNode::setAxis(const SplitDirection direction)
     {
         case SplitDirection::Left:
         case SplitDirection::Right:
-            this->axis_ = Axis::Horizontal;
+            this->axis_ = WidgetAxis::Horizontal;
             break;
         case SplitDirection::Above:
         case SplitDirection::Below:
-            this->axis_ = Axis::Vertical;
+            this->axis_ = WidgetAxis::Vertical;
             break;
     }
 }
@@ -2845,7 +2850,7 @@ void SplitContainer::ContainerNode::setPreferredTargetRecursive(NodeBase *const 
 NodeDescriptorPoly SplitContainer::ContainerNode::buildDescriptor() const
 {
     ContainerNodeDescriptorPoly descriptor;
-    descriptor.isVertical_ = this->axis_ == Axis::Vertical;
+    descriptor.isVertical_ = this->axis_ == WidgetAxis::Vertical;
 
     descriptor.children_.reserve(this->children_.size());
     for (const auto &child : this->children_)
@@ -2865,8 +2870,8 @@ void SplitContainer::ContainerNode::initializeFromDescriptor(const NodeDescripto
         const auto &containerDescriptor = std::get<ContainerNodeDescriptorPoly>(descriptor);
 
         this->axis_ = containerDescriptor.isVertical_
-                          ? ContainerNode::Axis::Vertical
-                          : ContainerNode::Axis::Horizontal;
+                          ? WidgetAxis::Vertical
+                          : WidgetAxis::Horizontal;
         this->flexWeights_.assign_range(containerDescriptor.flexWeights_);
 
         for (const auto &childDescriptor : containerDescriptor.children_)
@@ -2918,7 +2923,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
            Split *const split,
            const SplitDirection direction,
            const unsigned int index,
-           const Axis newAxis) -> void
+           const WidgetAxis newAxis) -> void
     {
         auto &children = container->children_;
         auto &flexWeights = container->flexWeights_;
@@ -2968,7 +2973,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
             }
             case SplitDirection::Left:
             case SplitDirection::Right: {
-                nestNode(this, split, direction, index, Axis::Horizontal);
+                nestNode(this, split, direction, index, WidgetAxis::Horizontal);
                 break;
             }
         }
@@ -2983,7 +2988,7 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
             }
             case SplitDirection::Above:
             case SplitDirection::Below: {
-                nestNode(this, split, direction, index, Axis::Vertical);
+                nestNode(this, split, direction, index, WidgetAxis::Vertical);
                 break;
             }
         }
@@ -3321,7 +3326,7 @@ qreal *SplitContainer::ContainerNode::ContainerResizeView::neighborFlexRegister(
     return this->neighborFlexRegister_;
 }
 
-SplitContainer::ContainerNode::Axis SplitContainer::ContainerNode::ContainerResizeView::axis()
+SplitContainer::WidgetAxis SplitContainer::ContainerNode::ContainerResizeView::axis()
 {
     return this->axis_;
 }

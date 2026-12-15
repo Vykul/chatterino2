@@ -45,6 +45,9 @@ public:
     struct ContainerNode;
     struct SplitNode;
 
+    enum class WidgetAxis { Horizontal, Vertical };
+    static bool isVertical(WidgetAxis axis);
+
     struct TreePosition {
     private:
         struct DirectionalPositionBase {
@@ -222,8 +225,6 @@ public:
     struct ContainerNode final : public NodeBase {
         struct ContainerResizeView;
 
-        enum class Axis : bool { Horizontal, Vertical };
-
         ContainerNode();
         ContainerNode(ContainerNode *parent);
         ContainerNode(ContainerNode &&other) noexcept;
@@ -261,7 +262,7 @@ public:
         static constexpr qreal DEFAULT_FLEX = 1.0;
 
         NodeBase *preferredFocusTarget_{};
-        Axis axis_{Axis::Horizontal};
+        WidgetAxis axis_{WidgetAxis::Horizontal};
 
         // Parallel vectors
         std::vector<std::shared_ptr<NodeBase>> children_;
@@ -291,7 +292,7 @@ public:
             QRect &area();
             qreal* sourceFlexRegister();
             qreal* neighborFlexRegister();
-            Axis axis();
+            WidgetAxis axis();
 
             // Interface for container's member functions
             void callResetFlexWeights();
@@ -303,7 +304,7 @@ public:
             ContainerNode *container_{};
             qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
             qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
-            Axis axis_;
+            WidgetAxis axis_;
 
             friend struct ContainerNode;
         };
