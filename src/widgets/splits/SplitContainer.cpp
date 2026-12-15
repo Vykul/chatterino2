@@ -394,12 +394,11 @@ void SplitContainer::addSplit(Split *const split)
 
     // Intra-split splitting
     conns.managedConnect(
-        // TODO: rename parent to 'source'
-        split->insertSplitRequested, [this](const SplitDirection dir, Split *const parent) {
+        split->insertSplitRequested, [this](const SplitDirection dir, Split *const source) {
             auto *const s = new Split(this);
             this->testingPolyMode_
-                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, parent})
-                : this->insertSplit(s, { .relativeSplit = parent,
+                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, source})
+                : this->insertSplit(s, { .relativeSplit = source,
                                          .direction = dir, });
         });
 
@@ -417,10 +416,10 @@ void SplitContainer::setSelected(Split *const split)
     this->selected_ = split;
 
     if (this->testingPolyMode_) {
-        if (NodeBase *node = this->baseNodePoly_->findNodeContainingSplit(split))
+        if (NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split))
         {
             node->focusSplit();    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
-            this->setPreferredTargetRecursivePoly(node);
+            node->parent_->setPreferredTargetRecursive(node);
         }
     }
     else {
@@ -439,16 +438,6 @@ void SplitContainer::setPreferedTargetRecursive(Node *node)
         node->parent_->preferedFocusTarget_ = node;
 
         this->setPreferedTargetRecursive(node->parent_);
-    }
-}
-
-void SplitContainer::setPreferredTargetRecursivePoly(NodeBase *const node)
-{
-    if (node->parent_ != nullptr)
-    {
-        node->parent_->preferredFocusTarget_ = node;
-
-        this->setPreferredTargetRecursivePoly(node->parent_);
     }
 }
 
@@ -2693,13 +2682,12 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
     const bool isVertical = this->isVertical();
 
     // Work with a QRectF copy to use right() and bottom(); these functions differ in QRect
-    // Nodes rect does not contain this container's outer-boundary drop rects
+    // Nodes rect does not contain this container's appendages
     QRectF nodesRectF = this->geometry_;
     if (addSpacing)
     {
-        // TODO: maybe remove this and revert to using QRectF::toRect() to emplace
         // DropRects embody QRects, qRound to achieve better pixel-alignment precision similar to QRectF
-        const qreal offset = qRound(std::min<qreal>(this->size(!isVertical) * 0.1,
+        const int offset = qRound(std::min<qreal>(this->size(!isVertical) * 0.1,
                                                     static_cast<qreal>(scale * 24)));
 
         /* Create outer-boundary DropRects for this container */
@@ -2750,7 +2738,6 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
     }
 
     /* Layout our children */
-    QRect childRect = nodesRectF.toRect();
     // NOTE: Shouldn't the minimum be DEFAULT_FLEX, since children.size() > 0 ? and cant i just do children.size()?
     const qreal totalFlex = std::max<qreal>(0.0001, this->getChildrensTotalFlex());
     const qreal defaultLength = (isVertical
@@ -2771,6 +2758,7 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
     const qreal sizeMultiplier = this->size(isVertical) / totalSize;
 
     auto pos = static_cast<int>(isVertical ? nodesRectF.top() : nodesRectF.left());
+    QRect childRect = nodesRectF.toRect();
     for (size_t i = 0; i < children.size(); ++i) {
         const auto &child = children.at(i);
         auto &childFlex = this->flexWeights_.at(i);
@@ -2842,6 +2830,15 @@ void SplitContainer::ContainerNode::setAxis(const SplitDirection direction)
         case SplitDirection::Below:
             this->axis_ = Axis::Vertical;
             break;
+    }
+}
+
+void SplitContainer::ContainerNode::setPreferredTargetRecursive(NodeBase *const node)
+{
+    this->preferredFocusTarget_ = node;
+
+    if (this->parent_ != nullptr) {
+        this->parent_->setPreferredTargetRecursive(this);
     }
 }
 

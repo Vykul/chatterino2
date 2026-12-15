@@ -277,6 +277,7 @@ public:
         // Clamps the flex values ensuring they're never below 0
         void clamp();
         void setAxis(SplitDirection direction);
+        void setPreferredTargetRecursive(NodeBase *node);
 
         friend class SplitContainer;
 
@@ -532,7 +533,6 @@ private:
     void focusSplitRecursive(Node *node);
 
     void setPreferedTargetRecursive(Node *node);
-    void setPreferredTargetRecursivePoly(NodeBase *node);
 
     void paintSplitBorder(Node *node, QPainter *painter);
     void paintSplitBordersPoly(QPainter *painter) const;
