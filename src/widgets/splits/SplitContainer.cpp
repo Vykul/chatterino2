@@ -921,13 +921,12 @@ void SplitContainer::layoutPoly()
         for (; i < resizeKits.size(); ++i) {
             const auto kit = resizeKits.at(i);
             if (auto containerView = kit.container->createResizeView(kit.childIndex)) {
-                const auto &handle = this->resizeHandlesPoly_.emplace_back(
+                this->resizeHandlesPoly_.push_back(
                     std::make_unique<ResizeHandlePoly>(
                         this,
                         containerView.value(),
-                        kit.rect
-                        ));
-                handle->setAxis(kit.axis);
+                        kit.rect,
+                        kit.axis));
             }
         }
 
@@ -1088,7 +1087,7 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
 
         /*
          * Draw our default container-appendage rects. Cache their plus signs, and the highlighted appendage if there is one.
-         * Draw our caches after looping to remove continual pen changes.
+         * Draw our caches after looping to avoid continual pen changes.
          */
         for (const auto &dropRect : this->dropRectsPoly_)
         {
@@ -1106,7 +1105,6 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
             const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
             if (maxLineLength > 0) {
                 const int segmentLength = maxLineLength / 2;
-
 
                 const int centerHeight = (fittedRect.height() / 2);
                 const int centerWidth = (fittedRect.width() / 2);
@@ -3191,12 +3189,13 @@ void SplitContainer::DropOverlayPoly::setRects(std::vector<DropRectPoly> &&rects
     this->rects_ = std::move(rects);
 }
 
-SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const parent, ContainerNode::ContainerResizeView containerView, const QRect rect)
+SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const parent, ContainerNode::ContainerResizeView containerView, const QRect rect, const WidgetAxis axis)
     : QWidget(parent)
     , containerView_(containerView)
     , parent_(parent)
 {
     this->setGeometry(rect);
+    this->setAxis(axis);
     this->setMouseTracking(true);
     this->hide();
 }
@@ -3240,11 +3239,11 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
                                                                : globalPos.y());
     const QPoint mousePoint(globalX, globalY);
 
+    /* Resize splits and move this handle */
     qreal &sourceFlex = *this->containerView_.sourceFlexRegister();
     qreal &neighborFlex = *this->containerView_.neighborFlexRegister();
     const qreal totalFlex = sourceFlex + neighborFlex;
 
-    /* Resize splits and move this handle */
     if (isVertical(this->axis_))
     {
         const qreal newNeighborXBorder = (mousePoint.x() - topLeft.x());

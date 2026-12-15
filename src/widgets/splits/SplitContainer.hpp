@@ -418,7 +418,8 @@ private:
 
         ResizeHandlePoly(SplitContainer *parent,
                          ContainerNode::ContainerResizeView containerView,
-                         QRect rect);
+                         QRect rect,
+                         WidgetAxis axis);
 
         void setAxis(WidgetAxis axis);
         void setContainerView(const ContainerNode::ContainerResizeView &containerView);
