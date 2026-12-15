@@ -913,7 +913,7 @@ void SplitContainer::layoutPoly()
                 continue;
             }
             handle->setGeometry(kit.rect);
-            handle->setVertical(kit.isVertical);
+            handle->setAxis(kit.axis);
 
             ++i;
         }
@@ -927,7 +927,7 @@ void SplitContainer::layoutPoly()
                         containerView.value(),
                         kit.rect
                         ));
-                handle->setVertical(kit.isVertical);
+                handle->setAxis(kit.axis);
             }
         }
 
@@ -2807,8 +2807,9 @@ void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const floa
                                   nodesRectF.top(),
                                   ResizeHandlePoly::DEFAULT_WIDTH,
                                   nodesRectF.height());
+            WidgetAxis handleAxis = this->isVertical() ? WidgetAxis::Vertical : WidgetAxis::Horizontal;
 
-            resizeKits.push_back(ResizeHandleKit(r, this, i, isVertical));
+            resizeKits.emplace_back(r, this, i, handleAxis);
         }
 
         /* Normalize flex */
@@ -3199,10 +3200,10 @@ SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const parent,
     this->hide();
 }
 
-void SplitContainer::ResizeHandlePoly::setVertical(const bool isVertical)
+void SplitContainer::ResizeHandlePoly::setAxis(const WidgetAxis axis)
 {
-    this->setCursor(isVertical ? Qt::SplitVCursor : Qt::SplitHCursor);
-    this->vertical_ = isVertical;
+    this->axis_ = axis;
+    this->setCursor(isVertical(this->axis_) ? Qt::SplitVCursor : Qt::SplitHCursor);
 }
 
 void SplitContainer::ResizeHandlePoly::setContainerView(const ContainerNode::ContainerResizeView &containerView)
@@ -3243,7 +3244,7 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
     const qreal totalFlex = sourceFlex + neighborFlex;
 
     /* Resize splits and move this handle */
-    if (this->vertical_)
+    if (isVertical(this->axis_))
     {
         const qreal newNeighborYBorder = (mousePoint.y() - topLeft.y());
         neighborFlex = totalFlex *
@@ -3293,7 +3294,7 @@ void SplitContainer::ResizeHandlePoly::paintEvent(QPaintEvent * /*event*/)
     painter.fillRect(this->rect(),
                      getApp()->getThemes()->splits.resizeHandleBackground);
 
-    if (this->vertical_)
+    if (isVertical(this->axis_))
     {
         painter.drawLine(0, this->height() / 2, this->width(),
                          this->height() / 2);
@@ -3328,7 +3329,7 @@ qreal *SplitContainer::ContainerNode::ContainerResizeView::neighborFlexRegister(
 
 SplitContainer::WidgetAxis SplitContainer::ContainerNode::ContainerResizeView::axis()
 {
-    return this->axis_;
+    return this->container_->axis_;
 }
 
 void SplitContainer::ContainerNode::ContainerResizeView::callResetFlexWeights()
@@ -3341,14 +3342,13 @@ SplitContainer::ContainerNode::ContainerResizeView::ContainerResizeView(Containe
     , container_(container)
     , sourceFlexRegister_(&container_->flexWeights_.at(nodeIndex))
     , neighborFlexRegister_(&container_->flexWeights_.at(nodeIndex - 1))
-    , axis_(container->axis_)
 {}
 
-SplitContainer::ResizeHandleKit::ResizeHandleKit(const QRect &rect, ContainerNode *const container, const size_t childIndex, const bool isVertical)
+SplitContainer::ResizeHandleKit::ResizeHandleKit(const QRect &rect, ContainerNode *const container, const size_t childIndex, const WidgetAxis axis)
     : rect(rect)
     , container(container)
     , childIndex(childIndex)
-    , isVertical(isVertical)
+    , axis(axis)
 {}
 
 SplitContainer::DropRectPoly::DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position)

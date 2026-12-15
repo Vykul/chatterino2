@@ -116,9 +116,9 @@ private:
         QRect rect;
         ContainerNode *container;
         size_t childIndex;
-        bool isVertical;
+        WidgetAxis axis;
 
-        ResizeHandleKit(const QRect &rect, ContainerNode *container, size_t childIndex, bool isVertical);
+        ResizeHandleKit(const QRect &rect, ContainerNode *container, size_t childIndex, WidgetAxis axis);
     };
 
 public:
@@ -304,7 +304,6 @@ public:
             ContainerNode *container_{};
             qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
             qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
-            WidgetAxis axis_;
 
             friend struct ContainerNode;
         };
@@ -421,9 +420,9 @@ private:
                          ContainerNode::ContainerResizeView containerView,
                          QRect rect);
 
+        void setAxis(WidgetAxis axis);
         void setContainerView(const ContainerNode::ContainerResizeView &containerView);
         void setMouseDown(bool isMouseDown);
-        void setVertical(bool isVertical);
 
     protected:
         void mouseMoveEvent(QMouseEvent *event) final;
@@ -437,9 +436,8 @@ private:
 
         ContainerNode::ContainerResizeView containerView_;
         SplitContainer *parent_{};
+        WidgetAxis axis_{WidgetAxis::Vertical};
         bool isMouseDown_{false};
-        bool vertical_{false}; // TODO: Make NodeContainer::Axis standard across SplitContainer?
-                               //       Make a static isVertical function that takes an axis?
     };
 
 public:
