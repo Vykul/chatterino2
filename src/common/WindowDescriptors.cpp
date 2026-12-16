@@ -461,35 +461,18 @@ ExpectedStr<WindowLayout> WindowLayout::loadFromFile(const QString &path)
         QJsonArray tabs = windowObj.value("tabs").toArray();
         for (QJsonValue tabVal : tabs)
         {
-            TabDescriptor tab = TabDescriptor::loadFromJSON(tabVal.toObject());
-            if (!tab.rootNode_.has_value()) {
-                auto tabPoly = TabDescriptorPoly::loadFromJSON(tabVal.toObject());
+            auto tabPoly = TabDescriptorPoly::loadFromJSON(tabVal.toObject());
 
-                {
-                    if (hasSetASelectedTab)
-                    {
-                        qCDebug(chatterinoCommon)
-                        << "Window contains more than one selected tab - "
-                           "demoting to unselected";
-                        tabPoly.selected_ = false;
-                    }
-                    hasSetASelectedTab = true;
-                }
-                window.tabsPoly_.emplace_back(std::move(tabPoly));
+            if (hasSetASelectedTab)
+            {
+                qCDebug(chatterinoCommon)
+                << "Window contains more than one selected tab - "
+                   "demoting to unselected";
+                tabPoly.selected_ = false;
             }
-            else {
-                {
-                    if (hasSetASelectedTab)
-                    {
-                        qCDebug(chatterinoCommon)
-                        << "Window contains more than one selected tab - "
-                           "demoting to unselected";
-                        tab.selected_ = false;
-                    }
-                    hasSetASelectedTab = true;
-                }
-                window.tabs_.emplace_back(std::move(tab));
-            }
+            hasSetASelectedTab = true;
+
+            window.tabsPoly_.emplace_back(std::move(tabPoly));
         }
 
         // Load emote popup position

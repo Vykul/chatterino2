@@ -218,14 +218,9 @@ void Notebook::duplicatePage(QWidget *page)
         return;
     }
 
-    auto *newContainer = new SplitContainer(this, true);
+    auto *newContainer = new SplitContainer(this);
     if (!container->getSplits().empty())
     {
-        // auto descriptor = container->buildDescriptor();
-        // newContainer->applyFromDescriptor(descriptor);
-
-        container->mapToPoly();
-
         auto descriptorPoly = container->buildDescriptorPoly();
         newContainer->applyFromDescriptorPoly(descriptorPoly);
     }
@@ -1734,16 +1729,16 @@ void SplitNotebook::themeChangedEvent()
     this->updateStreamerModeIcon();
 }
 
-SplitContainer *SplitNotebook::addPage(bool select, bool isPolyMode)
+SplitContainer *SplitNotebook::addPage(bool select)
 {
-    auto *container = new SplitContainer(this, isPolyMode);
+    auto *container = new SplitContainer(this);
     auto *tab = Notebook::addPage(container, QString(), select);
     container->setTab(tab);
     tab->setParent(this);
     return container;
 }
 
-SplitContainer *SplitNotebook::getOrAddSelectedPage(bool isPolyMode)
+SplitContainer *SplitNotebook::getOrAddSelectedPage()
 {
     auto *selectedPage = this->getSelectedPage();
 
@@ -1752,7 +1747,7 @@ SplitContainer *SplitNotebook::getOrAddSelectedPage(bool isPolyMode)
         return dynamic_cast<SplitContainer *>(selectedPage);
     }
 
-    return this->addPage(false, isPolyMode);
+    return this->addPage(false);
 }
 
 SplitContainer *SplitNotebook::getSelectedPage()

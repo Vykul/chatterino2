@@ -37,98 +37,57 @@ bool SplitContainer::isVertical(const WidgetAxis axis)
     return axis == WidgetAxis::Vertical;
 }
 
-SplitContainer::SplitContainer(Notebook *parent, bool isPolyMode)
+SplitContainer::SplitContainer(Notebook *parent)
     : BaseWidget(parent)
     , overlay_(this)
     , overlayPoly_(this)
     , mouseOverPoint_(-10000, -10000)
     , baseNode_(std::make_shared<Node>())
     , baseNodePoly_(std::make_shared<ContainerNode>())
-    , testingPolyMode_(isPolyMode)
     , tab_(nullptr)
 {
     this->refreshTabTitle();
 
     this->signalHolder_.managedConnect(
         Split::modifierStatusChanged, [this](auto modifiers) {
-            if (this->testingPolyMode_) {
-                /* Layout when setting or unsetting a split modifier */
-                this->layoutPoly();
+            /* Layout when setting or unsetting a split modifier */
+            this->layoutPoly();
 
-                if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+            if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+            {
+                for (const auto &handlePoly : this->resizeHandlesPoly_)
                 {
-                    for (const auto &handlePoly : this->resizeHandlesPoly_)
-                    {
-                        handlePoly->show();
-                        handlePoly->raise();
-                    }
-                }
-                else {
-                    /* Unset resize handle modifier */
-                    for (const auto &handlePoly : this->resizeHandlesPoly_)
-                    {
-                        handlePoly->hide();
-                        handlePoly->setMouseDown(false);
-                    }
-                }
-
-                if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
-                {
-                    this->setCursor(Qt::PointingHandCursor);
-                }
-                else {
-                    /* Unset split overlay modifier */
-                    this->unsetCursor();
+                    handlePoly->show();
+                    handlePoly->raise();
                 }
             }
             else {
-                this->layout();
-                if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+                /* Unset resize handle modifier */
+                for (const auto &handlePoly : this->resizeHandlesPoly_)
                 {
-                    for (auto &handle : this->resizeHandles_)
-                    {
-                        handle->show();
-                        handle->raise();
-                    }
+                    handlePoly->hide();
+                    handlePoly->setMouseDown(false);
                 }
-                else
-                {
-                    for (auto &handle : this->resizeHandles_)
-                    {
-                        handle->hide();
+            }
 
-                        // Resize split modifier was released, ensure no resize handle has
-                        // isMouseDown_ set to true
-                        handle->isMouseDown_ = false;
-                    }
-                }
-
-                if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
-                {
-                    this->setCursor(Qt::PointingHandCursor);
-                }
-                else
-                {
-                    this->unsetCursor();
-                }
+            if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
+            {
+                this->setCursor(Qt::PointingHandCursor);
+            }
+            else {
+                /* Unset split overlay modifier */
+                this->unsetCursor();
             }
         });
 
     this->setCursor(Qt::PointingHandCursor);
     this->setAcceptDrops(true);
 
-    if (this->testingPolyMode_) {
-        this->signalHolder_.managedConnect(this->overlayPoly_.dragEnded, [this]() {
-            this->isDragging_ = false;
-            this->layoutPoly();
-        });
-    }
-    else {
-        this->signalHolder_.managedConnect(this->overlay_.dragEnded, [this]() {
-            this->isDragging_ = false;
-            this->layout();
-        });
-    }
+    this->signalHolder_.managedConnect(this->overlayPoly_.dragEnded, [this]() {
+        this->isDragging_ = false;
+        this->layoutPoly();
+    });
+
     // Hide both overlays to disable crossing paint events between poly state
     this->overlayPoly_.hide();
     this->overlay_.hide();
@@ -154,20 +113,10 @@ void SplitContainer::setTab(NotebookTab *tab)
 void SplitContainer::hideResizeHandles()
 {
     /* Hide overlays when window is deactivated: appending new split, opening search, focusing a different program, etc */
-    if (this->testingPolyMode_) {
-        this->overlayPoly_.hide();
+    this->overlayPoly_.hide();
 
-        for (const auto &handle : this->resizeHandlesPoly_) {
-            handle->hide();
-        }
-    }
-    else {
-        this->overlay_.hide();
-
-        for (auto &handle : this->resizeHandles_)
-        {
-            handle->hide();
-        }
+    for (const auto &handle : this->resizeHandlesPoly_) {
+        handle->hide();
     }
 }
 
@@ -183,7 +132,7 @@ Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
 
     auto *const split = new Split(this);
 
-    this->testingPolyMode_ ? this->insertSplitPoly(split) : this->insertSplit(split);
+    this->insertSplitPoly(split);
 
     if (openChannelNameDialog)
     {
@@ -401,13 +350,10 @@ void SplitContainer::addSplit(Split *const split)
     conns.managedConnect(
         split->insertSplitRequested, [this](const SplitDirection dir, Split *const source) {
             auto *const s = new Split(this);
-            this->testingPolyMode_
-                ? this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, source})
-                : this->insertSplit(s, { .relativeSplit = source,
-                                         .direction = dir, });
+            this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, source});
         });
 
-    this->testingPolyMode_ ? this->layoutPoly() : this->layout();
+    this->layoutPoly();
 }
 
 void SplitContainer::setSelected(Split *const split)
@@ -420,19 +366,10 @@ void SplitContainer::setSelected(Split *const split)
 
     this->selected_ = split;
 
-    if (this->testingPolyMode_) {
-        if (NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split))
-        {
-            node->focusSplit();    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
-            node->parent_->setPreferredTargetRecursive(node);
-        }
-    }
-    else {
-        if (Node *node = this->baseNode_->findNodeContainingSplit(split))
-        {
-            this->focusSplitRecursive(node);    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
-            this->setPreferedTargetRecursive(node);
-        }
+    if (NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split))
+    {
+        node->focusSplit();    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
+        node->parent_->setPreferredTargetRecursive(node);
     }
 }
 
@@ -523,28 +460,15 @@ void SplitContainer::deleteSplit(Split *const split)
 
     split->deleteLater();
 
-    if (this->testingPolyMode_) {
-        this->releaseSplitPoly(split);
-    }
-    else {
-        this->releaseSplit(split);
-    }
+    this->releaseSplitPoly(split);
 }
 
 void SplitContainer::selectNextSplit(const SplitDirection direction)
 {
     assertInGuiThread();
 
-    if (this->testingPolyMode_) {
-        if (const NodeBase *const nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
-            this->selectSplitRecursivePoly(nodePoly, direction);
-        }
-    }
-    else {
-        if (Node *node = this->baseNode_->findNodeContainingSplit(this->selected_))
-        {
-            this->selectSplitRecursive(node, direction);
-        }
+    if (const NodeBase *const nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
+        this->selectSplitRecursivePoly(nodePoly, direction);
     }
 }
 
@@ -944,12 +868,7 @@ void SplitContainer::resizeEvent(QResizeEvent *event)
 {
     BaseWidget::resizeEvent(event);
 
-    if (this->testingPolyMode_) {
-        this->layoutPoly();
-    }
-    else {
-        this->layout();
-    }
+    this->layoutPoly();
 }
 
 void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
@@ -967,28 +886,14 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
         // Outer-boundary splitting
         else
         {
-            if (this->testingPolyMode_) {
-                const auto it = std::ranges::find_if(this->dropRectsPoly_,
-                                                     [event](DropRectPoly &rect) {
-                                                         return rect.rect.contains(event->pos());
-                                                     });
-                if (it != this->dropRectsPoly_.end())
-                {
-                    auto *const s = new Split(this);
-                    this->insertSplitPoly(s, it->position);
-                }
-            }
-            else {
-                auto it =
-                    std::find_if(this->dropRects_.begin(), this->dropRects_.end(),
-                                 [event](DropRect &rect) {
-                                     return rect.rect.contains(event->pos());
-                                 });
-                if (it != this->dropRects_.end())
-                {
-                    Split* s = new Split(this);
-                    this->insertSplit(s, {.position = it->position});
-                }
+            const auto it = std::ranges::find_if(this->dropRectsPoly_,
+                                                 [event](DropRectPoly &rect) {
+                                                     return rect.rect.contains(event->pos());
+                                                 });
+            if (it != this->dropRectsPoly_.end())
+            {
+                auto *const s = new Split(this);
+                this->insertSplitPoly(s, it->position);
             }
         }
     }
@@ -1064,126 +969,74 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         return;
     }
 
-    if (this->testingPolyMode_) {
-        this->paintSplitBordersPoly(&painter);
-    }
-    else {
-        this->paintSplitBorder(this->getBaseNode(), &painter);
-    }
+    this->paintSplitBordersPoly(&painter);
 
     /* Paint our container appendages */
-    if (this->testingPolyMode_) {
-        const QColor background = getApp()->getThemes()->splits.dropTargetRect;
-        painter.setBrush(background);
+    const QColor background = getApp()->getThemes()->splits.dropTargetRect;
+    painter.setBrush(background);
 
-        QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
+    QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
+    painter.setPen(border);
+
+    std::optional<QRect> highlightedAppendage = std::nullopt;
+
+    QList<QLine> lines;
+    lines.reserve(this->dropRectsPoly_.size() * 2);
+    static constexpr int lineOffset = 12;
+
+    /*
+     * Draw our default container-appendage rects. Cache their plus signs, and the highlighted appendage if there is one.
+     * Draw our caches after looping to avoid continual pen changes.
+     */
+    for (const auto &dropRect : this->dropRectsPoly_)
+    {
+        const auto fittedRect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
+
+        if (!highlightedAppendage.has_value() && dropRect.rect.contains(this->mouseOverPoint_))
+        {
+            highlightedAppendage = fittedRect;
+        }
+        else {
+            painter.drawRect(fittedRect);
+        }
+
+        /* Create the plus signs centered in the appendages */
+        const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
+        if (maxLineLength > 0) {
+            const int segmentLength = maxLineLength / 2;
+
+            const int centerHeight = (fittedRect.height() / 2);
+            const int centerWidth = (fittedRect.width() / 2);
+
+            // Horizontal line
+            lines.emplace_back((fittedRect.left() + centerWidth - segmentLength),
+                               (fittedRect.top() + centerHeight),
+                               (fittedRect.left() + centerWidth + segmentLength),
+                               (fittedRect.top() + centerHeight));
+
+            // Vertical line
+            lines.emplace_back((fittedRect.left() + centerWidth),
+                               (fittedRect.top() + centerHeight - segmentLength),
+                               (fittedRect.left() + centerWidth),
+                               (fittedRect.top() + centerHeight + segmentLength));
+        }
+    }
+
+    if (highlightedAppendage.has_value()) {
+        border.setAlpha(255);
         painter.setPen(border);
-
-        std::optional<QRect> highlightedAppendage = std::nullopt;
-
-        QList<QLine> lines;
-        lines.reserve(this->dropRectsPoly_.size() * 2);
-        static constexpr int lineOffset = 12;
-
-        /*
-         * Draw our default container-appendage rects. Cache their plus signs, and the highlighted appendage if there is one.
-         * Draw our caches after looping to avoid continual pen changes.
-         */
-        for (const auto &dropRect : this->dropRectsPoly_)
-        {
-            const auto fittedRect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
-
-            if (!highlightedAppendage.has_value() && dropRect.rect.contains(this->mouseOverPoint_))
-            {
-                highlightedAppendage = fittedRect;
-            }
-            else {
-                painter.drawRect(fittedRect);
-            }
-
-            /* Create the plus signs centered in the appendages */
-            const int maxLineLength = std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - lineOffset;
-            if (maxLineLength > 0) {
-                const int segmentLength = maxLineLength / 2;
-
-                const int centerHeight = (fittedRect.height() / 2);
-                const int centerWidth = (fittedRect.width() / 2);
-
-                // Horizontal line
-                lines.emplace_back((fittedRect.left() + centerWidth - segmentLength),
-                                   (fittedRect.top() + centerHeight),
-                                   (fittedRect.left() + centerWidth + segmentLength),
-                                   (fittedRect.top() + centerHeight));
-
-                // Vertical line
-                lines.emplace_back((fittedRect.left() + centerWidth),
-                                   (fittedRect.top() + centerHeight - segmentLength),
-                                   (fittedRect.left() + centerWidth),
-                                   (fittedRect.top() + centerHeight + segmentLength));
-            }
-        }
-
-        if (highlightedAppendage.has_value()) {
-            border.setAlpha(255);
-            painter.setPen(border);
-            painter.drawRect(highlightedAppendage.value());
-        }
-
-        if (this->theme->isLightTheme())
-        {
-            painter.setPen(QColor(0, 0, 0));
-        }
-        else
-        {
-            painter.setPen(QColor(255, 255, 255));
-        }
-        painter.drawLines(lines);
+        painter.drawRect(highlightedAppendage.value());
     }
-    else {
-        for (DropRect &dropRect : this->dropRects_)
-        {
-            QColor border = getApp()->getThemes()->splits.dropTargetRectBorder;
-            QColor background = getApp()->getThemes()->splits.dropTargetRect;
 
-            if (!dropRect.rect.contains(this->mouseOverPoint_))
-            {
-                //            border.setAlphaF(0.1);
-                //            background.setAlphaF(0.1);
-            }
-            else
-            {
-                //            background.setAlphaF(0.1);
-                border.setAlpha(255);
-            }
-
-            painter.setPen(border);
-            painter.setBrush(background);
-
-            auto rect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
-
-            painter.drawRect(rect);
-
-            int s =
-                std::min<int>(dropRect.rect.width(), dropRect.rect.height()) - 12;
-
-            if (this->theme->isLightTheme())
-            {
-                painter.setPen(QColor(0, 0, 0));
-            }
-            else
-            {
-                painter.setPen(QColor(255, 255, 255));
-            }
-            painter.drawLine(rect.left() + rect.width() / 2 - (s / 2),
-                             rect.top() + rect.height() / 2,
-                             rect.left() + rect.width() / 2 + (s / 2),
-                             rect.top() + rect.height() / 2);
-            painter.drawLine(rect.left() + rect.width() / 2,
-                             rect.top() + rect.height() / 2 - (s / 2),
-                             rect.left() + rect.width() / 2,
-                             rect.top() + rect.height() / 2 + (s / 2));
-        }
+    if (this->theme->isLightTheme())
+    {
+        painter.setPen(QColor(0, 0, 0));
     }
+    else
+    {
+        painter.setPen(QColor(255, 255, 255));
+    }
+    painter.drawLines(lines);
 
     const auto accentColor = (QApplication::activeWindow() == this->window()
                                   ? this->theme->tabs.selected.backgrounds.regular
@@ -1206,20 +1059,11 @@ void SplitContainer::dragEnterEvent(QDragEnterEvent *event)
 
     this->isDragging_ = true;
 
-    if (this->testingPolyMode_) {
-        this->layoutPoly();
+    this->layoutPoly();
 
-        this->overlayPoly_.setGeometry(this->rect());
-        this->overlayPoly_.show();
-        this->overlayPoly_.raise();
-    }
-    else {
-        this->layout();
-
-        this->overlay_.setGeometry(this->rect());
-        this->overlay_.show();
-        this->overlay_.raise();
-    }
+    this->overlayPoly_.setGeometry(this->rect());
+    this->overlayPoly_.show();
+    this->overlayPoly_.raise();
 }
 
 void SplitContainer::mouseMoveEvent(QMouseEvent *event)
@@ -1243,19 +1087,10 @@ void SplitContainer::focusInEvent(QFocusEvent * /*event*/)
 {
     // NOTE: this seems to only fire on first selection of a new tab?
     //       but empty tabs repeatedly fire???
-    if (this->testingPolyMode_) {
-        if (this->baseNodePoly_->findNodeContainingSplit(this->selected_) != nullptr)
-        {
-            this->selected_->setFocus();
-            return;
-        }
-    }
-    else {
-        if (this->baseNode_->findNodeContainingSplit(this->selected_) != nullptr)
-        {
-            this->selected_->setFocus();
-            return;
-        }
+    if (this->baseNodePoly_->findNodeContainingSplit(this->selected_) != nullptr)
+    {
+        this->selected_->setFocus();
+        return;
     }
 
     if (!this->splits_.empty())
@@ -1312,75 +1147,30 @@ void SplitContainer::applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeD
     this->layoutPoly();
 }
 
-void SplitContainer::mapToPoly()
-{
-    auto rootNodePoly = this->mapToPolyRecurse(this->baseNode_);
-    if (rootNodePoly) {
-        auto node = std::dynamic_pointer_cast<ContainerNode>(rootNodePoly);
-        if (node) {
-            this->baseNodePoly_ = node;
-        }
-        else {
-            // baseNode is of type Split, nest it
-            if (this->baseNode_->type_ == Node::Type::Split) {
-                auto rootNode = std::make_shared<ContainerNode>(nullptr);
-                // Use 'rootNodePoly' since 'node' would be nullptr here
-                rootNode->children_.emplace_back(rootNodePoly);
-                rootNode->flexWeights_.emplace_back(ContainerNode::DEFAULT_FLEX);
-                this->baseNodePoly_ = rootNode;
-            }
-            // Create a default container if we cannot map or if baseNode is EmptyRoot
-            else {
-                this->baseNodePoly_ = std::make_shared<ContainerNode>(nullptr);
-            }
-        }
-    }
-}
-
 void SplitContainer::popup()
 {
     Window &window =
         getApp()->getWindows()->createWindow(WindowType::Popup, {});
-    auto *popupContainer = window.getNotebook().getOrAddSelectedPage(this->testingPolyMode_);
+    auto *const popupContainer = window.getNotebook().getOrAddSelectedPage();
 
     QJsonObject encodedTab;
     WindowManager::encodeTab(this, true, encodedTab);
 
-    if (this->testingPolyMode_) {
-        const TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
+    const TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
 
-        // custom title
-        if (!tab.customTitle_.isEmpty())
-        {
-            popupContainer->getTab()->setCustomTitle(tab.customTitle_);
-        }
-
-        // highlighting on new messages
-        popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
-
-        // splits
-        if (tab.rootNode_)
-        {
-            popupContainer->applyFromDescriptorPoly(*tab.rootNode_);
-        }
+    // custom title
+    if (!tab.customTitle_.isEmpty())
+    {
+        popupContainer->getTab()->setCustomTitle(tab.customTitle_);
     }
-    else {
-        TabDescriptor tab = TabDescriptor::loadFromJSON(encodedTab);
 
-        // custom title
-        if (!tab.customTitle_.isEmpty())
-        {
-            popupContainer->getTab()->setCustomTitle(tab.customTitle_);
-        }
+    // highlighting on new messages
+    popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
 
-        // highlighting on new messages
-        popupContainer->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
-
-        // splits
-        if (tab.rootNode_)
-        {
-            popupContainer->applyFromDescriptor(*tab.rootNode_);
-        }
+    // splits
+    if (tab.rootNode_)
+    {
+        popupContainer->applyFromDescriptorPoly(*tab.rootNode_);
     }
 
     window.show();
@@ -1529,9 +1319,7 @@ void SplitContainer::refreshTabTitle()
         return;
     }
 
-    QString newTitle = this->testingPolyMode_
-                        ? "POLY_"
-                        : "";
+    QString newTitle = "";
     bool first = true;
 
     for (const auto &chatWidget : this->splits_)
@@ -1553,9 +1341,7 @@ void SplitContainer::refreshTabTitle()
 
     if (newTitle.isEmpty() || newTitle == "POLY_")
     {
-        newTitle = this->testingPolyMode_
-                    ? "POLY_empty"
-                    : "empty";
+        newTitle = "empty";
     }
 
     this->tab_->setDefaultTitle(newTitle);
@@ -2488,7 +2274,6 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split, const SplitD
     this->insertSplit(split, direction, relNodeIndex);
 }
 
-// TODO: make subcontainer an r-value parameter to signal destruction?
 void SplitContainer::ContainerNode::flattenChild(ContainerNode *const subcontainer)
 {
     const auto iter = std::ranges::find_if(this->children_, [subcontainer](const auto &node) {
@@ -2499,8 +2284,7 @@ void SplitContainer::ContainerNode::flattenChild(ContainerNode *const subcontain
         return;
     }
 
-    // Create a shared pointer to prevent subcontainer from being destroyed
-    // when reassigning our child through iterator.
+    /* Create a shared pointer to prevent subcontainer from being destroyed when reassigning our child through iterator */
     const std::shared_ptr<NodeBase> anchor = *iter;
 
     /* Substitute subcontainer with its only child */
@@ -2667,6 +2451,7 @@ void SplitContainer::ContainerNode::focusSplit() const
     }
 }
 
+// TODO: change to axis parameter
 qreal SplitContainer::ContainerNode::size(const bool isVertical) const
 {
     return isVertical ? this->geometry_.height() : this->geometry_.width();

@@ -739,20 +739,11 @@ void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
     obj.insert("highlightsEnabled", tab->getTab()->hasHighlightsEnabled());
 
     // splits
-    if (tab->isPolyMode()) {
-        obj.insert("splits2Poly", std::visit(
-                                      [](auto &&it) {
-                                          return it.toJson();
-                                      },
-                                      tab->buildDescriptorPoly()));
-    }
-    else {
-        obj.insert("splits2", std::visit(
+    obj.insert("splits2Poly", std::visit(
                                   [](auto &&it) {
                                       return it.toJson();
                                   },
-                                  tab->buildDescriptor()));
-    }
+                                  tab->buildDescriptorPoly()));
 }
 
 void WindowManager::closeAll()
@@ -881,7 +872,7 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
 
         for (const auto &tabPoly : windowData.tabsPoly_)
         {
-            SplitContainer *page = window.getNotebook().addPage(false, true);
+            SplitContainer *page = window.getNotebook().addPage(false);
 
             // set custom title
             if (!tabPoly.customTitle_.isEmpty())

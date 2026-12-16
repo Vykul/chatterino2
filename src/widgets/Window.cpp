@@ -559,12 +559,7 @@ void Window::addShortcuts()
                  getApp()->getTwitch()->getOrAddChannel(si.channelName));
              split->setFilters(si.filters);
 
-             if (splitContainer->isPolyMode()) {
-                 splitContainer->insertSplitPoly(split);
-             }
-             else {
-                 splitContainer->insertSplit(split);
-             }
+             splitContainer->insertSplitPoly(split);
 
              splitContainer->setSelected(split);
 

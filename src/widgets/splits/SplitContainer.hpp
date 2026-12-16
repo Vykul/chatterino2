@@ -290,8 +290,8 @@ public:
 
             // Interface for container's member variables
             QRect &area();
-            qreal* sourceFlexRegister();
-            qreal* neighborFlexRegister();
+            qreal *sourceFlexRegister();
+            qreal *neighborFlexRegister();
             WidgetAxis axis();
 
             // Interface for container's member functions
@@ -442,7 +442,7 @@ private:
     };
 
 public:
-    SplitContainer(Notebook *parent, bool isPolyMode = false);
+    SplitContainer(Notebook *parent);
 
     Split *appendNewSplit(bool openChannelNameDialog);
 
@@ -497,11 +497,6 @@ public:
 
     NodeDescriptorPoly buildDescriptorPoly() const;
     void applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor);
-
-    // TODO: remove
-    void mapToPoly();
-    bool isPolyMode() {return this->testingPolyMode_;};
-
 
     void popup();
 
@@ -565,7 +560,6 @@ private:
     Split *selected_{};
     Split *topRight_{};
     bool disableLayouting_{};
-    bool testingPolyMode_{false};
 
     NotebookTab *tab_;
     std::vector<Split *> splits_;
