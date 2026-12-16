@@ -2459,6 +2459,7 @@ qreal SplitContainer::ContainerNode::size(const bool isVertical) const
 
 void SplitContainer::ContainerNode::layout(const QRect &allottedArea, const float scale, const bool addSpacing, std::vector<DropRectPoly> &containerDropRects, std::vector<DropRectPoly> &splitDropRects, std::vector<ResizeHandleKit> &resizeKits)
 {
+    // TODO: resolve creating appendages when only 1 split
     const auto &children = this->children_;
 
     if (children.empty()) {

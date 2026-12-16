@@ -702,7 +702,7 @@ void Split::joinChannelInNewTab(const ChannelPtr &channel)
 
     auto *split = new Split(container);
     split->setChannel(channel);
-    container->insertSplit(split);
+    container->insertSplitPoly(split);
 }
 
 void Split::refreshModerationMode()
@@ -1064,7 +1064,7 @@ void Split::popup()
     split->setModerationMode(this->getModerationMode());
     split->setFilters(this->getFilters());
 
-    window.getNotebook().getOrAddSelectedPage()->insertSplit(split);
+    window.getNotebook().getOrAddSelectedPage()->insertSplitPoly(split);
     window.show();
 }
 

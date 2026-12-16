@@ -1258,7 +1258,7 @@ void NotebookTab::dropEvent(QDropEvent *event)
     if (auto *container = dynamic_cast<SplitContainer *>(this->page))
     {
         event->acceptProposedAction();
-        container->insertSplit(draggedSplit);
+        container->insertSplitPoly(draggedSplit);
     }
 }
 
