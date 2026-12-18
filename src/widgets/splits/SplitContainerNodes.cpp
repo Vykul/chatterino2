@@ -678,12 +678,6 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
             std::make_shared<SplitNode>(container, split));
         container->flexWeights_.emplace(container->flexWeights_.begin() + index,
                                         ContainerNode::DEFAULT_FLEX);
-
-        // Initialize container axis once it has multiple children
-        if (container->children_.size() == 2)
-        {
-            container->setAxis(direction);
-        }
     };
 
     static constexpr auto nestNode =
@@ -731,6 +725,12 @@ void SplitContainer::ContainerNode::insertSplit(Split *const split,
     };
 
     /* Insert new node */
+    // Initialize our axis in advance so we can orient ourself when adding a new node
+    if (this->children_.size() == 1)
+    {
+        this->setAxis(direction);
+    }
+
     if (this->isVertical())
     {
         switch (direction)
