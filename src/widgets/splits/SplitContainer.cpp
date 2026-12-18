@@ -313,16 +313,6 @@ void SplitContainer::setSelected(Split *const split)
     }
 }
 
-void SplitContainer::setPreferedTargetRecursive(Node *node)
-{
-    if (node->parent_ != nullptr)
-    {
-        node->parent_->preferedFocusTarget_ = node;
-
-        this->setPreferedTargetRecursive(node->parent_);
-    }
-}
-
 SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *const split)
 {
     assertInGuiThread();
@@ -383,53 +373,6 @@ void SplitContainer::selectNextSplit(const SplitDirection direction)
     }
 }
 
-void SplitContainer::selectSplitRecursive(Node *node, SplitDirection direction)
-{
-    if (node->parent_ != nullptr)
-    {
-        if (node->parent_->type_ == Node::toContainerType(direction))
-        {
-            auto &siblings = node->parent_->children_;
-
-            auto it = std::find_if(siblings.begin(), siblings.end(),
-                                   [node](const auto &other) {
-                                       return other.get() == node;
-                                   });
-            assert(it != siblings.end());
-
-            if (direction == SplitDirection::Left ||
-                direction == SplitDirection::Above)
-            {
-                if (it == siblings.begin())
-                {
-                    this->selectSplitRecursive(node->parent_, direction);
-                }
-                else
-                {
-                    this->focusSplitRecursive(
-                        siblings[it - siblings.begin() - 1].get());
-                }
-            }
-            else
-            {
-                if (it->get() == siblings.back().get())
-                {
-                    this->selectSplitRecursive(node->parent_, direction);
-                }
-                else
-                {
-                    this->focusSplitRecursive(
-                        siblings[it - siblings.begin() + 1].get());
-                }
-            }
-        }
-        else
-        {
-            this->selectSplitRecursive(node->parent_, direction);
-        }
-    }
-}
-
 void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const SplitDirection direction)
 {
     const auto *const container = node->parent();
@@ -482,62 +425,6 @@ void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const 
     }
 }
 
-void SplitContainer::focusSplitRecursive(Node *node)
-{
-    switch (node->type_)
-    {
-        case Node::Type::Split: {
-            node->split_->setFocus(Qt::FocusReason::OtherFocusReason);
-        }
-        break;
-
-        case Node::Type::HorizontalContainer:
-        case Node::Type::VerticalContainer: {
-            auto &children = node->children_;
-
-            auto it = std::find_if(
-                children.begin(), children.end(), [node](const auto &other) {
-                    return node->preferedFocusTarget_ == other.get();
-                });
-
-            if (it != children.end())
-            {
-                this->focusSplitRecursive(it->get());
-            }
-            else
-            {
-                this->focusSplitRecursive(node->children_.front().get());
-            }
-        }
-        break;
-
-        default:;
-    }
-}
-
-Split *SplitContainer::getTopRightSplit(Node &node)
-{
-    switch (node.getType())
-    {
-        case Node::Type::Split:
-            return node.getSplit();
-        case Node::Type::VerticalContainer:
-            if (!node.getChildren().empty())
-            {
-                return this->getTopRightSplit(*node.getChildren().front());
-            }
-            break;
-        case Node::Type::HorizontalContainer:
-            if (!node.getChildren().empty())
-            {
-                return this->getTopRightSplit(*node.getChildren().back());
-            }
-            break;
-        default:;
-    }
-    return nullptr;
-}
-
 Split *SplitContainer::getTopRightSplitPoly(const ContainerNode *const container)
 {
     assert(container != nullptr);
@@ -555,48 +442,6 @@ Split *SplitContainer::getTopRightSplitPoly(const ContainerNode *const container
     const auto *const topRightSplitNode = dynamic_cast<const SplitNode *>(topRightNode);
     assert(topRightSplitNode != nullptr);
     return topRightSplitNode->split_;
-}
-
-void SplitContainer::layout()
-{
-    if (this->disableLayouting_)
-    {
-        return;
-    }
-
-    // update top right split
-    auto *topRight = this->getTopRightSplit(*this->baseNode_);
-    if (this->topRight_)
-    {
-        this->topRight_->setIsTopRightSplit(false);
-    }
-    this->topRight_ = topRight;
-    if (topRight)
-    {
-        this->topRight_->setIsTopRightSplit(true);
-    }
-
-    // layout
-    this->baseNode_->geometry_ = this->rect().adjusted(-1, -1, 0, 0);
-
-    const bool addSpacing =
-        Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_;
-    this->baseNode_->layout(addSpacing, this->scale());
-
-    for (Split *split : this->splits_)
-    {
-        const QRect &g = split->geometry();
-
-        Node *node = this->baseNode_->findNodeContainingSplit(split);
-    }
-
-    if (this->splits_.empty())
-    {
-        QRect g = this->rect();
-    }
-
-    // redraw
-    this->update();
 }
 
 void SplitContainer::layoutPoly()
@@ -749,31 +594,6 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
                 this->insertSplitPoly(s, it->position);
             }
         }
-    }
-}
-
-void SplitContainer::paintSplitBorder(Node *node, QPainter *painter)
-{
-    switch (node->type_)
-    {
-        case Node::Type::Split: {
-            QRectF nodeRect = node->geometry_;
-            painter->setPen(this->theme->tabs.dividerLine);
-            QPainterPath p = QPainterPath();
-            p.addRect(nodeRect);
-            painter->strokePath(p, painter->pen());
-        }
-        break;
-        case Node::Type::VerticalContainer:
-        case Node::Type::HorizontalContainer: {
-            for (const auto &child : node->children_)
-            {
-                this->paintSplitBorder(child.get(), painter);
-            }
-        }
-        break;
-        case Node::Type::EmptyRoot:
-            break;
     }
 }
 
@@ -968,11 +788,6 @@ SplitContainer::Node *SplitContainer::getBaseNode()
     return this->baseNode_.get();
 }
 
-NodeDescriptor SplitContainer::buildDescriptor() const
-{
-    return this->buildDescriptorRecursively(this->baseNode_.get());
-}
-
 NodeDescriptorPoly SplitContainer::buildDescriptorPoly() const
 {
     return this->baseNodePoly_->buildDescriptor();
@@ -1017,56 +832,6 @@ void SplitContainer::popup()
     }
 
     window.show();
-}
-
-NodeDescriptor SplitContainer::buildDescriptorRecursively(
-    const Node *currentNode) const
-{
-    if (currentNode->children_.empty() && currentNode->split_)
-    {
-        SplitNodeDescriptor result(currentNode->split_->buildDescriptor());
-        result.flexH_ = currentNode->flexH_;
-        result.flexV_ = currentNode->flexV_;
-        return result;
-    }
-
-    ContainerNodeDescriptor descriptor;
-    for (const auto &child : currentNode->children_)
-    {
-        descriptor.vertical_ =
-            currentNode->type_ == Node::Type::VerticalContainer;
-        descriptor.items_.push_back(
-            this->buildDescriptorRecursively(child.get()));
-    }
-    descriptor.flexH_ = currentNode->flexH_;
-    descriptor.flexV_ = currentNode->flexV_;
-
-    return descriptor;
-}
-
-std::shared_ptr<SplitContainer::NodeBase> SplitContainer::mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const
-{
-    if (currentNode->children_.empty()) {
-        switch (currentNode->type_) {
-            case Node::Type::EmptyRoot: {
-                return nullptr;
-            }
-            case Node::Type::Split: {
-                return std::make_shared<SplitNode>(nullptr, currentNode->split_);
-            }
-        }
-    }
-    auto container = std::make_shared<ContainerNode>(nullptr);
-    bool isVertical = currentNode->type_ == Node::Type::VerticalContainer;
-    isVertical ? container->axis_ = WidgetAxis::Vertical : WidgetAxis::Horizontal;
-    for (const auto &child : currentNode->children_) {
-        container->flexWeights_.emplace_back(isVertical? child->flexV_ : child->flexH_);
-
-        auto childNode = mapToPolyRecurse(child);
-        childNode->parent_ = container.get();
-        container->children_.emplace_back(std::move(childNode));
-    }
-    return container;
 }
 
 void SplitContainer::refreshTabTitle()

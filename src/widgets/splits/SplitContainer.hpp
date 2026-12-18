@@ -197,8 +197,6 @@ public:
     void hideResizeHandles();
     void resetMouseStatus();
 
-    NodeDescriptor buildDescriptor() const;
-
     NodeDescriptorPoly buildDescriptorPoly() const;
     void applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor);
 
@@ -217,28 +215,16 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private:
-    NodeDescriptor buildDescriptorRecursively(const Node *currentNode) const;
-
-    std::shared_ptr<NodeBase> mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const;
-
-    void layout();
     void layoutPoly();
 
-    void selectSplitRecursive(Node *node, SplitDirection direction);
     void selectSplitRecursivePoly(const NodeBase *node, SplitDirection direction);
 
-    void focusSplitRecursive(Node *node);
-
-    void setPreferedTargetRecursive(Node *node);
-
-    void paintSplitBorder(Node *node, QPainter *painter);
     void paintSplitBordersPoly(QPainter *painter) const;
 
     void paintSplitCreationMenu(QPainter *painter) const;
 
     void addSplit(Split *split);
 
-    Split *getTopRightSplit(Node &node);
     Split *getTopRightSplitPoly(const ContainerNode *container);
 
     void refreshTabTitle();
