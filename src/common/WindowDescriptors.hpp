@@ -97,46 +97,6 @@ struct TabDescriptorPoly {
     static TabDescriptorPoly loadFromJSON(const QJsonObject &tabObj);
 };
 
-struct SplitNodeDescriptor : SplitDescriptor {
-    SplitNodeDescriptor() = default;
-    SplitNodeDescriptor(SplitDescriptor descriptor);
-
-    qreal flexH_ = 1;
-    qreal flexV_ = 1;
-
-    static SplitNodeDescriptor loadFromJSON(const QJsonObject &root);
-
-    QJsonObject toJson() const;
-};
-
-struct ContainerNodeDescriptor;
-
-using NodeDescriptor =
-    std::variant<ContainerNodeDescriptor, SplitNodeDescriptor>;
-
-struct ContainerNodeDescriptor {
-    qreal flexH_ = 1;
-    qreal flexV_ = 1;
-
-    bool vertical_ = false;
-
-    std::vector<NodeDescriptor> items_;
-
-    static ContainerNodeDescriptor loadFromJSON(const QJsonObject &root);
-
-    QJsonObject toJson() const;
-};
-
-struct TabDescriptor {
-    QString customTitle_;
-    bool selected_{false};
-    bool highlightsEnabled_{true};
-
-    std::optional<NodeDescriptor> rootNode_;
-
-    static TabDescriptor loadFromJSON(const QJsonObject &tabObj);
-};
-
 struct WindowDescriptor {
     enum class State {
         None,
