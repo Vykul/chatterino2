@@ -200,7 +200,7 @@ ContainerNodeDescriptorPoly ContainerNodeDescriptorPoly::loadFromJSON(
         if (obj.value("type") == "split")
         {
             descriptor.children_.emplace_back(
-                SplitNodeDescriptor::loadFromJSON(obj));
+                SplitNodeDescriptorPoly::loadFromJSON(obj));
         }
         else
         {
