@@ -42,7 +42,6 @@ SplitContainer::SplitContainer(Notebook *parent)
     : BaseWidget(parent)
     , overlayPoly_(this)
     , mouseOverPoint_(-10000, -10000)
-    , baseNode_(std::make_shared<Node>())
     , baseNodePoly_(std::make_shared<ContainerNode>())
     , tab_(nullptr)
 {

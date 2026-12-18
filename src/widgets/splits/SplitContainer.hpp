@@ -42,7 +42,6 @@ private:
     struct ContainerNodeResizeView;
 
 public:
-    struct Node;
     struct ContainerNode;
     struct SplitNode;
 
@@ -240,7 +239,6 @@ private:
 
     QPoint mouseOverPoint_;
 
-    std::shared_ptr<Node> baseNode_;
     std::shared_ptr<ContainerNode> baseNodePoly_;
     Split *selected_{};
     Split *topRight_{};

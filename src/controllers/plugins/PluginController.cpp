@@ -272,8 +272,7 @@ void PluginController::initSol(sol::state_view &lua, Plugin *plugin)
     c2["MessageContext"] = lua::createEnumTable<MessageContext>(lua);
     c2["LinkType"] =
         lua::createEnumTable<lua::api::message::ExposedLinkType>(lua);
-    c2["SplitContainerNodeType"] =
-        lua::createEnumTable<SplitContainer::Node::Type>(lua);
+    // TODO: Create a table for "SplitNode" and "ContainerNode"?
     c2["WindowType"] = lua::createEnumTable<WindowType>(lua);
 
     c2["windows"] = getApp()->getWindows();
