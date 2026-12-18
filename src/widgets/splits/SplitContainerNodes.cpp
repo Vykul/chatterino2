@@ -78,6 +78,11 @@ const std::vector<std::shared_ptr<SplitContainer::NodeBase>> &
     return this->children_;
 }
 
+const std::vector<qreal> &SplitContainer::ContainerNode::flexWeights() const
+{
+    return this->flexWeights_;
+}
+
 qreal SplitContainer::ContainerNode::getChildrensTotalFlex() const
 {
     return std::accumulate(this->flexWeights_.begin(), this->flexWeights_.end(),

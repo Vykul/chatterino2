@@ -44,6 +44,11 @@ struct ScSplitNodeWrap {
     {
     }
 
+    QPointer<chatterino::Split> split() const
+    {
+        return QPointer(this->strong()->split());
+    }
+
     bool isValid() const
     {
         return !this->ptr.expired();
@@ -112,6 +117,12 @@ struct ScContainerNodeWrap {
             }
         }
         return tbl;
+    }
+
+    sol::table flexWeights(sol::this_state state) const
+    {
+        return sol::state_view(state).create_table(
+            this->strong()->flexWeights());
     }
 
     bool isValid() const
@@ -223,6 +234,25 @@ void createUserTypes(sol::table &c2)
                            sol::readonly_property([](const Split &self) {
                                return ChannelRef(self.getChannel());
                            }));
+
+    c2.new_usertype<ScSplitNodeWrap>(
+          "ScSplitNode", sol::no_constructor,
+          "is_valid", &ScSplitNodeWrap::isValid,
+          "split", &ScSplitNodeWrap::split,
+          "parent",
+          sol::readonly_property([](const ScSplitNodeWrap &self) {
+              return ScContainerNodeWrap::fromPtr(self.strong()->parent());
+          }));
+
+    c2.new_usertype<ScContainerNodeWrap>(
+          "ScContainerNode", sol::no_constructor,
+          "is_valid", &ScContainerNodeWrap::isValid,
+          "children", &ScContainerNodeWrap::children,
+          "flexWeights", &ScContainerNodeWrap::flexWeights,
+          "parent",
+          sol::readonly_property([](const ScContainerNodeWrap &self) {
+              return ScContainerNodeWrap::fromPtr(self.strong()->parent());
+          }));
 
     c2.new_usertype<SplitContainerNodeWrap>(
         "SplitContainerNode", sol::no_constructor,     //

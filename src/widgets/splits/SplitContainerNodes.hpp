@@ -51,6 +51,7 @@ struct SplitContainer::ContainerNode final : public NodeBase {
     ContainerNode(ContainerNode &&other) noexcept;
 
     const std::vector<std::shared_ptr<NodeBase>> &children() const;
+    const std::vector<qreal> &flexWeights() const;
 
     bool isContainer() const final;
     bool isOrContainsNode(const NodeBase *node) const final;
