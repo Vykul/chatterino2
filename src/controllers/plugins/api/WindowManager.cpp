@@ -38,7 +38,120 @@ sol::table qPointerWrapped(const auto &items, sol::this_state state)
     return tbl;
 }
 
-// TODO: Aware
+struct ScSplitNodeWrap {
+    ScSplitNodeWrap(std::weak_ptr<SplitContainer::SplitNode> ptr)
+        : ptr(std::move(ptr))
+    {
+    }
+
+    bool isValid() const
+    {
+        return !this->ptr.expired();
+    }
+
+    std::shared_ptr<SplitContainer::SplitNode> strong() const
+    {
+        auto locked = this->ptr.lock();
+        if (locked)
+        {
+            return locked;
+        }
+        throw std::runtime_error(
+            "SplitContainer SplitNode does not exist anymore");
+    }
+
+    bool operator==(const ScSplitNodeWrap &other) const
+    {
+        return weakOwnerEquals(this->ptr, other.ptr);
+    }
+
+    static std::optional<ScSplitNodeWrap> fromPtr(
+        SplitContainer::SplitNode *ptr)
+    {
+        if (ptr)
+        {
+            const auto baseWeak = ptr->weak_from_this();
+            const auto splitShared =
+                std::static_pointer_cast<SplitContainer::SplitNode>(
+                    baseWeak.lock());
+            return ScSplitNodeWrap(splitShared);
+        }
+        return std::nullopt;
+    }
+
+private:
+    std::weak_ptr<SplitContainer::SplitNode> ptr;
+};
+
+struct ScContainerNodeWrap {
+    ScContainerNodeWrap(std::weak_ptr<SplitContainer::ContainerNode> ptr)
+        : ptr(std::move(ptr))
+    {
+    }
+
+    sol::table children(sol::this_state state) const
+    {
+        const auto &nodes = this->strong()->children();
+        auto tbl = sol::state_view(state).create_table(
+            static_cast<int>(nodes.size()), 0);
+
+        for (size_t idx = 0; idx < nodes.size(); ++idx)
+        {
+            if (const auto containerNode =
+                    std::dynamic_pointer_cast<SplitContainer::ContainerNode>(
+                        nodes[idx]))
+            {
+                tbl[static_cast<int>(idx + 1)] =
+                    ScContainerNodeWrap{containerNode};
+            }
+            else if (const auto splitNode =
+                         std::dynamic_pointer_cast<SplitContainer::SplitNode>(
+                             nodes[idx]))
+            {
+                tbl[static_cast<int>(idx + 1)] = ScSplitNodeWrap{splitNode};
+            }
+        }
+        return tbl;
+    }
+
+    bool isValid() const
+    {
+        return !this->ptr.expired();
+    }
+
+    std::shared_ptr<SplitContainer::ContainerNode> strong() const
+    {
+        auto locked = this->ptr.lock();
+        if (locked)
+        {
+            return locked;
+        }
+        throw std::runtime_error(
+            "SplitContainer ContainerNode does not exist anymore");
+    }
+
+    bool operator==(const ScContainerNodeWrap &other) const
+    {
+        return weakOwnerEquals(this->ptr, other.ptr);
+    }
+
+    static std::optional<ScContainerNodeWrap> fromPtr(
+        SplitContainer::ContainerNode *ptr)
+    {
+        if (ptr)
+        {
+            const auto baseWeak = ptr->weak_from_this();
+            const auto containerShared =
+                std::static_pointer_cast<SplitContainer::ContainerNode>(
+                    baseWeak.lock());
+            return ScContainerNodeWrap(containerShared);
+        }
+        return std::nullopt;
+    }
+
+private:
+    std::weak_ptr<SplitContainer::ContainerNode> ptr;
+};
 
 /// Wraps a `std::weak_ptr<SplitContainer::Node>` and adds convenience functions
 /// and an `operator==`.
