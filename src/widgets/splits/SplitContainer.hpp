@@ -67,22 +67,6 @@ public:
     };
     using InsertPosition = std::variant<TreePosition::Root, TreePosition::RelativeNode, TreePosition::RelativeSplit>;
 
-    struct Position final {
-    private:
-        Position() = default;
-        Position(Node *relativeNode, SplitDirection direction)
-            : relativeNode_(relativeNode)
-            , direction_(direction)
-        {
-        }
-
-        Node *relativeNode_{nullptr};
-        SplitDirection direction_{SplitDirection::Right};
-
-        friend struct Node;
-        friend class SplitContainer;
-    };
-
 private:
     struct DropRectPoly final {
         QRect rect;
@@ -186,34 +170,15 @@ public:
 
     Split *appendNewSplit(bool openChannelNameDialog);
 
-    struct InsertOptions {
-        /// Position must be set alone, as if it's set it will override direction & relativeNode with its underlying values
-        std::optional<Position> position{};
-
-        /// Will be used to figure out the relative node, so relative node or position must not be set if using this
-        Split *relativeSplit{nullptr};
-
-        Node *relativeNode{nullptr};
-        std::optional<SplitDirection> direction{};
-    };
-
     // Insert split into the base node of this container
     // Default values for each field must be specified due to these bugs:
     //  - https://bugs.llvm.org/show_bug.cgi?id=36684
     //  - https://gcc.gnu.org/bugzilla/show_bug.cgi?id=96645
-    void insertSplit(Split *split, InsertOptions &&options = InsertOptions{
-                                       .position = std::nullopt,
-                                       .relativeSplit = nullptr,
-                                       .relativeNode = nullptr,
-                                       .direction = std::nullopt,
-                                   });
-
     void insertSplitPoly(Split *split,
                          InsertPosition pos = TreePosition::Root{{std::nullopt}});
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;
-    Position releaseSplit(Split *split);
     TreePosition::RelativeNode releaseSplitPoly(Split *split);
 
     void deleteSplit(Split *split);
@@ -233,7 +198,6 @@ public:
     void resetMouseStatus();
 
     NodeDescriptor buildDescriptor() const;
-    void applyFromDescriptor(const NodeDescriptor &rootNode);
 
     NodeDescriptorPoly buildDescriptorPoly() const;
     void applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor);
@@ -254,8 +218,6 @@ protected:
 
 private:
     NodeDescriptor buildDescriptorRecursively(const Node *currentNode) const;
-    void applyFromDescriptorRecursively(const NodeDescriptor &rootNode,
-                                        Node *baseNode);
 
     std::shared_ptr<NodeBase> mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const;
 

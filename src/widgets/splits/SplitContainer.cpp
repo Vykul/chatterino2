@@ -145,64 +145,6 @@ Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
     return split;
 }
 
-void SplitContainer::insertSplit(Split *split, InsertOptions &&options)
-{
-    // Queue up save because: Split added
-    getApp()->getWindows()->queueSave();
-
-    assertInGuiThread();
-
-    if (options.position)
-    {
-        // options.position must not be set together with any other options
-        assert(!options.relativeSplit);
-        assert(!options.relativeNode);
-        assert(!options.direction.has_value());
-
-        options.relativeNode = options.position->relativeNode_;
-        options.direction = options.position->direction_;
-    }
-
-    if (options.relativeSplit)
-    {
-        // options.relativeNode must not be set together with relativeSplit
-        assert(!options.relativeNode);
-
-        Node *node =
-            this->baseNode_->findNodeContainingSplit(options.relativeSplit);
-        assert(node != nullptr);
-
-        options.relativeNode = node;
-    }
-
-    auto *relativeTo = options.relativeNode;
-    const auto direction = options.direction.value_or(SplitDirection::Right);
-
-    if (relativeTo == nullptr)
-    {
-        if (this->baseNode_->type_ == Node::Type::EmptyRoot)
-        {
-            this->baseNode_->setSplit(split);
-        }
-        else if (this->baseNode_->type_ == Node::Type::Split)
-        {
-            this->baseNode_->nestSplitIntoCollection(split, direction);
-        }
-        else
-        {
-            this->baseNode_->insertSplitRelative(split, direction);
-        }
-    }
-    else
-    {
-        assert(this->baseNode_->isOrContainsNode(relativeTo));
-
-        relativeTo->insertSplitRelative(split, direction);
-    }
-
-    this->addSplit(split);
-}
-
 void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition pos)
 {
     if (split == nullptr) {
@@ -379,35 +321,6 @@ void SplitContainer::setPreferedTargetRecursive(Node *node)
 
         this->setPreferedTargetRecursive(node->parent_);
     }
-}
-
-SplitContainer::Position SplitContainer::releaseSplit(Split *split)
-{
-    assertInGuiThread();
-
-    Node *node = this->baseNode_->findNodeContainingSplit(split);
-    assert(node != nullptr);
-
-    this->splits_.erase(
-        std::find(this->splits_.begin(), this->splits_.end(), split));
-    split->setParent(nullptr);  // Should this be moved to deleteSplit before deleteLater() is called
-    Position position = node->releaseSplit();
-    this->layout();
-    if (this->splits_.empty())
-    {
-        this->setSelected(nullptr);
-        this->setCursor(Qt::PointingHandCursor);
-    }
-    else
-    {
-        this->splits_.front()->setFocus(Qt::FocusReason::MouseFocusReason);
-    }
-
-    this->refreshTab();
-
-    this->connectionsPerSplit_.erase(this->connectionsPerSplit_.find(split));
-
-    return position;
 }
 
 SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *const split)
@@ -1060,16 +973,6 @@ NodeDescriptor SplitContainer::buildDescriptor() const
     return this->buildDescriptorRecursively(this->baseNode_.get());
 }
 
-void SplitContainer::applyFromDescriptor(const NodeDescriptor &rootNode)
-{
-    assert(this->baseNode_->type_ == Node::Type::EmptyRoot);
-
-    this->disableLayouting_ = true;
-    this->applyFromDescriptorRecursively(rootNode, this->baseNode_.get());
-    this->disableLayouting_ = false;
-    this->layout();
-}
-
 NodeDescriptorPoly SplitContainer::buildDescriptorPoly() const
 {
     return this->baseNodePoly_->buildDescriptor();
@@ -1139,92 +1042,6 @@ NodeDescriptor SplitContainer::buildDescriptorRecursively(
     descriptor.flexV_ = currentNode->flexV_;
 
     return descriptor;
-}
-
-void SplitContainer::applyFromDescriptorRecursively(
-    const NodeDescriptor &rootNode, Node *baseNode)
-{
-    if (std::holds_alternative<SplitNodeDescriptor>(rootNode))
-    {
-        // This is a leaf, no further recursion happens from here
-
-        const auto *n = std::get_if<SplitNodeDescriptor>(&rootNode);
-        if (!n)
-        {
-            return;
-        }
-        const auto &splitNode = *n;
-
-        auto *split = new Split(this);
-        split->setChannel(splitNode.decodeChannel());
-        split->setModerationMode(splitNode.moderationMode_);
-        split->setFilters(splitNode.filters_);
-        split->setCheckSpellingOverride(splitNode.spellCheckOverride);
-
-        this->insertSplit(split);
-
-        return;
-    }
-
-    if (std::holds_alternative<ContainerNodeDescriptor>(rootNode))
-    {
-        // This is a branch, it will contain one or more splits/containers
-        const auto *n = std::get_if<ContainerNodeDescriptor>(&rootNode);
-        if (!n)
-        {
-            return;
-        }
-        const auto &containerNode = *n;
-
-        bool vertical = containerNode.vertical_;
-
-        baseNode->type_ = vertical ? Node::Type::VerticalContainer
-                                   : Node::Type::HorizontalContainer;
-
-        for (const auto &item : containerNode.items_)
-        {
-            if (std::holds_alternative<SplitNodeDescriptor>(item))
-            {
-                const auto *inner = std::get_if<SplitNodeDescriptor>(&item);
-                if (!inner)
-                {
-                    return;
-                }
-                const auto &splitNode = *inner;
-                auto *split = new Split(this);
-                split->setFilters(splitNode.filters_);
-                split->setChannel(splitNode.decodeChannel());
-                split->setModerationMode(splitNode.moderationMode_);
-                split->setCheckSpellingOverride(splitNode.spellCheckOverride);
-
-                auto node = std::make_shared<Node>();
-                node->parent_ = baseNode;
-                node->split_ = split;
-                node->type_ = Node::Type::Split;
-
-                node->flexH_ = splitNode.flexH_;
-                node->flexV_ = splitNode.flexV_;
-                baseNode->children_.emplace_back(std::move(node));
-
-                this->addSplit(split);
-            }
-            else
-            {
-                auto node = std::make_shared<Node>();
-                node->parent_ = baseNode;
-
-                if (const auto *inner =
-                        std::get_if<ContainerNodeDescriptor>(&item))
-                {
-                    node->flexH_ = inner->flexH_;
-                    node->flexV_ = inner->flexV_;
-                }
-
-                baseNode->children_.emplace_back(node);
-                this->applyFromDescriptorRecursively(item, node.get());
-            }
-        }
-    }
 }
 
 std::shared_ptr<SplitContainer::NodeBase> SplitContainer::mapToPolyRecurse(const std::shared_ptr<Node> &currentNode) const

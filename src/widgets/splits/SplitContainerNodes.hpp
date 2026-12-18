@@ -167,7 +167,6 @@ private:
     void insertNextToThis(Split *_split,
                           SplitDirection _direction);  // Container
     void setSplit(Split *_split);                      // Leaf
-    Position releaseSplit();                           // Container
     qreal getFlex(bool isVertical);                    // Leaf?
     qreal getSize(bool isVertical);                    // Leaf?
     qreal getChildrensTotalFlex(bool isVertical);      // Container

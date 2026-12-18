@@ -844,32 +844,6 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
             }
         }
 
-        // open tabs
-        for (const auto &tab : windowData.tabs_)
-        {
-            SplitContainer *page = window.getNotebook().addPage(false);
-
-            // set custom title
-            if (!tab.customTitle_.isEmpty())
-            {
-                page->getTab()->setCustomTitle(tab.customTitle_);
-            }
-
-            // selected
-            if (tab.selected_)
-            {
-                window.getNotebook().select(page);
-            }
-
-            // highlighting on new messages
-            page->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
-
-            if (tab.rootNode_)
-            {
-                page->applyFromDescriptor(*tab.rootNode_);
-            }
-        }
-
         for (const auto &tabPoly : windowData.tabsPoly_)
         {
             SplitContainer *page = window.getNotebook().addPage(false);
