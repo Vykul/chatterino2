@@ -191,7 +191,7 @@ public:
     void refreshTab();
 
     NotebookTab *getTab() const;
-    Node *getBaseNode();
+    ContainerNode *getBaseNodePoly();
 
     void setTab(NotebookTab *tab);
     void hideResizeHandles();

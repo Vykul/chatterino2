@@ -783,9 +783,9 @@ std::vector<Split *> SplitContainer::getSplits() const
     return this->splits_;
 }
 
-SplitContainer::Node *SplitContainer::getBaseNode()
+SplitContainer::ContainerNode *SplitContainer::getBaseNodePoly()
 {
-    return this->baseNode_.get();
+    return this->baseNodePoly_.get();
 }
 
 NodeDescriptorPoly SplitContainer::buildDescriptorPoly() const
