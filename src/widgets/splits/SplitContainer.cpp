@@ -667,11 +667,10 @@ void SplitContainer::layout()
     this->baseNode_->geometry_ = this->rect().adjusted(-1, -1, 0, 0);
 
     std::vector<DropRect> dropRects;
-    std::vector<ResizeRect> resizeRects;
 
     const bool addSpacing =
         Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_;
-    this->baseNode_->layout(addSpacing, this->scale(), dropRects, resizeRects);
+    this->baseNode_->layout(addSpacing, this->scale(), dropRects);
 
     this->dropRects_ = dropRects;
 

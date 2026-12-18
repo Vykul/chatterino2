@@ -101,18 +101,6 @@ private:
         DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position);
     };
 
-    struct ResizeRect final {
-        QRect rect;
-        Node *node;
-        bool vertical;
-
-        ResizeRect(const QRect &_rect, Node *_node, bool _vertical)
-            : rect(_rect)
-            , node(_node)
-            , vertical(_vertical)
-        {
-        }
-    };
     struct ResizeHandleKit final {
         QRect rect;
         ContainerNode *container;

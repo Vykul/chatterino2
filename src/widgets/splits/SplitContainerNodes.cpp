@@ -1166,8 +1166,7 @@ qreal SplitContainer::Node::getChildrensTotalFlex(bool isVertical)
 }
 
 void SplitContainer::Node::layout(bool addSpacing, float _scale,
-                                  std::vector<DropRect> &dropRects,
-                                  std::vector<ResizeRect> &resizeRects)
+                                  std::vector<DropRect> &dropRects)
 {
     for (const auto &node : this->children_)
     {
@@ -1285,22 +1284,9 @@ void SplitContainer::Node::layout(bool addSpacing, float _scale,
                 }
 
                 child->geometry_ = rect;
-                child->layout(addSpacing, _scale, dropRects, resizeRects);
+                child->layout(addSpacing, _scale, dropRects);
 
                 pos += child->getSize(isVertical);
-
-                // add resize rect
-                if (child != this->children_.front())
-                {
-                    QRectF r = isVertical ? QRectF(this->geometry_.left(),
-                                                   child->geometry_.top() - 4,
-                                                   this->geometry_.width(), 8)
-                                          : QRectF(child->geometry_.left() - 4,
-                                                   this->geometry_.top(), 8,
-                                                   this->geometry_.height());
-                    resizeRects.push_back(
-                        ResizeRect(r.toRect(), child.get(), isVertical));
-                }
 
                 // normalize flex
                 if (isVertical)

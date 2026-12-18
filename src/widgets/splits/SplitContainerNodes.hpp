@@ -172,8 +172,7 @@ private:
     qreal getSize(bool isVertical);                    // Leaf?
     qreal getChildrensTotalFlex(bool isVertical);      // Container
     void layout(bool addSpacing, float _scale,         // Container
-                std::vector<DropRect> &dropRects_,
-                std::vector<ResizeRect> &resizeRects);
+                std::vector<DropRect> &dropRects_);
 
     // Clamps the flex values ensuring they're never below 0
     void clamp();  // Leaf?
