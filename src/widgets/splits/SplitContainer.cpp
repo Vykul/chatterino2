@@ -1717,7 +1717,8 @@ bool SplitContainer::ContainerNode::isVertical() const
     return SplitContainer::isVertical(this->axis_);
 }
 
-std::optional<const SplitContainer::ContainerNode::ContainerResizeView> SplitContainer::ContainerNode::createResizeView(const size_t nodeIndex)
+std::optional<const SplitContainer::ContainerNodeResizeView>
+    SplitContainer::ContainerNode::createResizeView(const size_t nodeIndex)
 {
     if (nodeIndex < this->children_.size() && nodeIndex > 0) {
         const QRect sourceArea = this->children_[nodeIndex]->geometry_;
@@ -2514,7 +2515,9 @@ void SplitContainer::DropOverlayPoly::setRects(std::vector<DropRectPoly> &&rects
     this->rects_ = std::move(rects);
 }
 
-SplitContainer::ResizeHandlePoly::ResizeHandlePoly(SplitContainer *const parent, ContainerNode::ContainerResizeView containerView, const QRect rect, const WidgetAxis axis)
+SplitContainer::ResizeHandlePoly::ResizeHandlePoly(
+    SplitContainer *const parent, ContainerNodeResizeView containerView,
+    const QRect rect, const WidgetAxis axis)
     : QWidget(parent)
     , containerView_(containerView)
     , parent_(parent)
@@ -2531,7 +2534,8 @@ void SplitContainer::ResizeHandlePoly::setAxis(const WidgetAxis axis)
     this->setCursor(isVertical(this->axis_) ? Qt::SplitHCursor : Qt::SplitVCursor);
 }
 
-void SplitContainer::ResizeHandlePoly::setContainerView(const ContainerNode::ContainerResizeView &containerView)
+void SplitContainer::ResizeHandlePoly::setContainerView(
+    const ContainerNodeResizeView &containerView)
 {
     this->containerView_ = containerView;
 }
@@ -2639,32 +2643,33 @@ void SplitContainer::ResizeHandlePoly::resetFlex()
     this->parent_->layoutPoly();
 }
 
-QRect &SplitContainer::ContainerNode::ContainerResizeView::area()
+QRect &SplitContainer::ContainerNodeResizeView::area()
 {
     return this->effectiveArea_;
 }
 
-qreal *SplitContainer::ContainerNode::ContainerResizeView::sourceFlexRegister()
+qreal *SplitContainer::ContainerNodeResizeView::sourceFlexRegister()
 {
     return this->sourceFlexRegister_;
 }
 
-qreal *SplitContainer::ContainerNode::ContainerResizeView::neighborFlexRegister()
+qreal *SplitContainer::ContainerNodeResizeView::neighborFlexRegister()
 {
     return this->neighborFlexRegister_;
 }
 
-SplitContainer::WidgetAxis SplitContainer::ContainerNode::ContainerResizeView::axis()
+SplitContainer::WidgetAxis SplitContainer::ContainerNodeResizeView::axis()
 {
     return this->container_->axis_;
 }
 
-void SplitContainer::ContainerNode::ContainerResizeView::callResetFlexWeights()
+void SplitContainer::ContainerNodeResizeView::callResetFlexWeights()
 {
     this->container_->resetFlexWeights();
 }
 
-SplitContainer::ContainerNode::ContainerResizeView::ContainerResizeView(ContainerNode *const container, const size_t nodeIndex, const QRect &area)
+SplitContainer::ContainerNodeResizeView::ContainerNodeResizeView(
+    ContainerNode *const container, const size_t nodeIndex, const QRect &area)
     : effectiveArea_(area)
     , container_(container)
     , sourceFlexRegister_(&container_->flexWeights_.at(nodeIndex))

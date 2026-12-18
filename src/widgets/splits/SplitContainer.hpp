@@ -39,6 +39,7 @@ class SplitContainer final : public BaseWidget
 
 private:
     struct NodeBase;
+    struct ContainerNodeResizeView;
 
 public:
     struct Node;
@@ -160,8 +161,6 @@ private:
 
 public:
     struct ContainerNode final : public NodeBase {
-        struct ContainerResizeView;
-
         ContainerNode();
         ContainerNode(ContainerNode *parent);
         ContainerNode(ContainerNode &&other) noexcept;
@@ -220,30 +219,8 @@ public:
         friend class SplitContainer;
 
     public:
-        std::optional<const ContainerResizeView> createResizeView(size_t nodeIndex);
-
-        struct ContainerResizeView {
-            ContainerResizeView() = delete;
-
-            // Interface for container's member variables
-            QRect &area();
-            qreal *sourceFlexRegister();
-            qreal *neighborFlexRegister();
-            WidgetAxis axis();
-
-            // Interface for container's member functions
-            void callResetFlexWeights();
-
-        private:
-            ContainerResizeView(ContainerNode *container, size_t nodeIndex, const QRect &area);
-
-            QRect effectiveArea_;
-            ContainerNode *container_{};
-            qreal *sourceFlexRegister_{}; // Register for node that has a resize handle
-            qreal *neighborFlexRegister_{}; // Register for source's neighbor that is interlinked
-
-            friend struct ContainerNode;
-        };
+        std::optional<const ContainerNodeResizeView> createResizeView(
+            size_t nodeIndex);
     };
 
     struct SplitNode final : public NodeBase {
@@ -346,6 +323,32 @@ private:
         bool isMouseDown_ = false;
     };
 
+    struct ContainerNodeResizeView {
+        ContainerNodeResizeView() = delete;
+
+        // Interface for container's member variables
+        QRect &area();
+        qreal *sourceFlexRegister();
+        qreal *neighborFlexRegister();
+        WidgetAxis axis();
+
+        // Interface for container's member functions
+        void callResetFlexWeights();
+
+    private:
+        ContainerNodeResizeView(ContainerNode *container, size_t nodeIndex,
+                                const QRect &area);
+
+        QRect effectiveArea_;
+        ContainerNode *container_{};
+        qreal *
+            sourceFlexRegister_{};  // Register for node that has a resize handle
+        qreal *
+            neighborFlexRegister_{};  // Register for source's neighbor that is interlinked
+
+        friend struct ContainerNode;
+    };
+
     class ResizeHandlePoly final : public QWidget
     {
     public:
@@ -354,12 +357,11 @@ private:
         static constexpr unsigned int BORDER_OFFSET = DEFAULT_WIDTH / 2;
 
         ResizeHandlePoly(SplitContainer *parent,
-                         ContainerNode::ContainerResizeView containerView,
-                         QRect rect,
+                         ContainerNodeResizeView containerView, QRect rect,
                          WidgetAxis axis);
 
         void setAxis(WidgetAxis axis);
-        void setContainerView(const ContainerNode::ContainerResizeView &containerView);
+        void setContainerView(const ContainerNodeResizeView &containerView);
         void setMouseDown(bool isMouseDown);
 
     protected:
@@ -372,7 +374,7 @@ private:
     private:
         void resetFlex();
 
-        ContainerNode::ContainerResizeView containerView_;
+        ContainerNodeResizeView containerView_;
         SplitContainer *parent_{};
         WidgetAxis axis_{WidgetAxis::Vertical};
         bool isMouseDown_{false};
