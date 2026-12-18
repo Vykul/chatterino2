@@ -513,28 +513,32 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
         this->windows_.emplace_back(WindowDescriptor{
             .type_ = WindowType::Main,
             .geometry_ = {-1, -1, -1, -1},
-            .tabs_ =
-                {
-                    TabDescriptor{
-                        .selected_ = true,
-                        .rootNode_ = SplitNodeDescriptor{{
-                            .type_ = "twitch",
-                            .channelName_ = name,
-                        }},
-                    },
-                },
+            .tabsPoly_ =
+            {
+                TabDescriptorPoly{
+                    .selected_ = true,
+                    .rootNode_ = ContainerNodeDescriptorPoly{
+                        .children_ = {
+                            SplitNodeDescriptorPoly{{
+                                .type_ = "twitch",
+                                .channelName_ = name
+                            }}
+                        }
+                    }
+                }
+            }
         });
         return;
     }
 
-    TabDescriptor *bestTab = nullptr;
+    TabDescriptorPoly *bestTab = nullptr;
     // The tab score is calculated as follows:
     // +2 for every split
     // +1 if the desired split has filters
     // Thus lower is better and having one split of a channel is preferred over multiple
     size_t bestTabScore = std::numeric_limits<size_t>::max();
 
-    for (auto &tab : mainWindow->tabs_)
+    for (auto &tab : mainWindow->tabsPoly_)
     {
         tab.selected_ = false;
 
@@ -549,7 +553,7 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
             size_t score = 0;
             bool hasChannel = false;
 
-            void operator()(const SplitNodeDescriptor &split)
+            void operator()(const SplitNodeDescriptorPoly &split)
             {
                 this->score += 2;
                 if (split.channelName_ == this->spec)
@@ -562,11 +566,11 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
                 }
             }
 
-            void operator()(const ContainerNodeDescriptor &container)
+            void operator()(const ContainerNodeDescriptorPoly &container)
             {
-                for (const auto &item : container.items_)
+                for (const auto &child : container.children_)
                 {
-                    std::visit(*this, item);
+                    std::visit(*this, child);
                 }
             }
         } visitor{name};
@@ -586,14 +590,18 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
         return;
     }
 
-    TabDescriptor tab{
+    TabDescriptorPoly tab{
         .selected_ = true,
-        .rootNode_ = SplitNodeDescriptor{{
-            .type_ = "twitch",
-            .channelName_ = name,
-        }},
+        .rootNode_ = ContainerNodeDescriptorPoly{
+            .children_ = {
+                SplitNodeDescriptorPoly{{
+                    .type_ = "twitch",
+                    .channelName_ = name
+                }}
+            }
+        }
     };
-    mainWindow->tabs_.emplace_back(tab);
+    mainWindow->tabsPoly_.emplace_back(tab);
 }
 
 }  // namespace chatterino

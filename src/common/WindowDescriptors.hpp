@@ -150,7 +150,6 @@ struct WindowDescriptor {
     QRect geometry_;
     std::optional<size_t> popupID;
 
-    std::vector<TabDescriptor> tabs_;
     std::vector<TabDescriptorPoly> tabsPoly_;
 };
 
