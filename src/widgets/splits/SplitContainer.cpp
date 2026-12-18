@@ -789,8 +789,11 @@ void SplitContainer::layoutPoly()
     std::vector<DropRectPoly> splitDropRects;
     splitDropRects.reserve(this->splits_.size());
     std::vector<ResizeHandleKit> resizeKits;
+
+    // Check children size for root node, which is the only valid container that can have less than 2 children
     const bool addSpacing =
-        Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_;
+        this->baseNodePoly_->children_.size() >= 2 &&
+        (Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_);
 
     this->baseNodePoly_->layout(this->rect().adjusted(-1, -1, 0, 0),
                                 this->scale(),
