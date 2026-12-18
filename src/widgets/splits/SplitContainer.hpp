@@ -146,29 +146,6 @@ private:
         std::vector<DropRectPoly> rects_;
     };
 
-    class ResizeHandle final : public QWidget
-    {
-    public:
-        SplitContainer *parent;
-        Node *node{};
-
-        void setVertical(bool isVertical);
-        ResizeHandle(SplitContainer *_parent = nullptr);
-        void paintEvent(QPaintEvent *event) override;
-        void mousePressEvent(QMouseEvent *event) override;
-        void mouseReleaseEvent(QMouseEvent *event) override;
-        void mouseMoveEvent(QMouseEvent *event) override;
-        void mouseDoubleClickEvent(QMouseEvent *event) override;
-
-        friend class SplitContainer;
-
-    private:
-        void resetFlex();
-
-        bool vertical_{};
-        bool isMouseDown_ = false;
-    };
-
     struct ContainerNodeResizeView {
         ContainerNodeResizeView() = delete;
 
@@ -334,7 +311,6 @@ private:
     std::vector<DropRectPoly> dropRectsPoly_;
 
     DropOverlayPoly overlayPoly_;
-    std::vector<std::unique_ptr<ResizeHandle>> resizeHandles_;
     std::vector<std::unique_ptr<ResizeHandlePoly>> resizeHandlesPoly_;
 
     QPoint mouseOverPoint_;
