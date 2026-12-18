@@ -40,7 +40,6 @@ bool SplitContainer::isVertical(const WidgetAxis axis)
 
 SplitContainer::SplitContainer(Notebook *parent)
     : BaseWidget(parent)
-    , overlay_(this)
     , overlayPoly_(this)
     , mouseOverPoint_(-10000, -10000)
     , baseNode_(std::make_shared<Node>())
@@ -89,9 +88,7 @@ SplitContainer::SplitContainer(Notebook *parent)
         this->layoutPoly();
     });
 
-    // Hide both overlays to disable crossing paint events between poly state
     this->overlayPoly_.hide();
-    this->overlay_.hide();
 
     this->setMouseTracking(true);
     this->setAcceptDrops(true);
@@ -710,8 +707,6 @@ void SplitContainer::layout()
             QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
             Position(nullptr, SplitDirection::Below));
     }
-
-    this->overlay_.setRects(std::move(dropRects));
 
     // handle resizeHandles
     if (this->resizeHandles_.size() < resizeRects.size())
@@ -1383,109 +1378,6 @@ void SplitContainer::refreshTabLiveStatus()
             notebook->refresh();
         }
     }
-}
-
-//
-// DropOverlay
-//
-
-SplitContainer::DropOverlay::DropOverlay(SplitContainer *_parent)
-    : QWidget(_parent)
-    , mouseOverPoint_(-10000, -10000)
-    , parent_(_parent)
-{
-    this->setMouseTracking(true);
-    this->setAcceptDrops(true);
-}
-
-void SplitContainer::DropOverlay::setRects(
-    std::vector<SplitContainer::DropRect> _rects)
-{
-    this->rects_ = std::move(_rects);
-}
-
-// pajlada::Signals::NoArgSignal dragEnded;
-
-void SplitContainer::DropOverlay::paintEvent(QPaintEvent * /*event*/)
-{
-    QPainter painter(this);
-
-    //            painter.fillRect(this->rect(), QColor("#334"));
-
-    bool foundMover = false;
-
-    for (DropRect &rect : this->rects_)
-    {
-        if (!foundMover && rect.rect.contains(this->mouseOverPoint_))
-        {
-            painter.setBrush(getApp()->getThemes()->splits.dropPreview);
-            painter.setPen(getApp()->getThemes()->splits.dropPreviewBorder);
-            foundMover = true;
-        }
-        else
-        {
-            painter.setBrush(QColor(0, 0, 0, 0));
-            painter.setPen(QColor(0, 0, 0, 0));
-            // painter.setPen(getApp()->getThemes()->splits.dropPreviewBorder);
-        }
-
-        painter.drawRect(rect.rect);
-    }
-}
-
-void SplitContainer::DropOverlay::dragEnterEvent(QDragEnterEvent *event)
-{
-    event->acceptProposedAction();
-}
-
-void SplitContainer::DropOverlay::dragMoveEvent(QDragMoveEvent *event)
-{
-    event->acceptProposedAction();
-
-    this->mouseOverPoint_ = event->position().toPoint();
-    this->update();
-}
-
-void SplitContainer::DropOverlay::dragLeaveEvent(QDragLeaveEvent * /*event*/)
-{
-    this->mouseOverPoint_ = QPoint(-10000, -10000);
-    this->close();
-    this->dragEnded.invoke();
-}
-
-void SplitContainer::DropOverlay::dropEvent(QDropEvent *event)
-{
-    Position *position = nullptr;
-    for (DropRect &rect : this->rects_)
-    {
-        if (rect.rect.contains(this->mouseOverPoint_))
-        {
-            position = &rect.position;
-            break;
-        }
-    }
-
-    if (!position)
-    {
-        qCDebug(chatterinoWidget) << "No valid drop rectangle under cursor";
-        return;
-    }
-
-    auto *draggedSplit = dynamic_cast<Split *>(event->source());
-    if (!draggedSplit)
-    {
-        qCDebug(chatterinoWidget)
-            << "Dropped something that wasn't a split onto a split container";
-        return;
-    }
-
-    this->parent_->insertSplit(draggedSplit, {.position = *position});
-    // need to this->parent_->setSelected(draggedSplit); otherwise draggedSplit is highlighted, but this->parent_->selectedSplit is defaulted to its first split
-    event->acceptProposedAction();
-
-    this->mouseOverPoint_ = QPoint(-10000, -10000);
-    this->close();
-    this->dragEnded.invoke();
 }
 
 //

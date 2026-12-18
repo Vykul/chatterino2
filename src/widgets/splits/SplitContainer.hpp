@@ -122,28 +122,6 @@ private:
         ResizeHandleKit(const QRect &rect, ContainerNode *container, size_t childIndex, WidgetAxis axis);
     };
 
-    class DropOverlay final : public QWidget
-    {
-    public:
-        DropOverlay(SplitContainer *_parent = nullptr);
-
-        void setRects(std::vector<SplitContainer::DropRect> _rects);
-
-        pajlada::Signals::NoArgSignal dragEnded;
-
-    protected:
-        void paintEvent(QPaintEvent *event) override;
-        void dragEnterEvent(QDragEnterEvent *event) override;
-        void dragMoveEvent(QDragMoveEvent *event) override;
-        void dragLeaveEvent(QDragLeaveEvent *event) override;
-        void dropEvent(QDropEvent *event) override;
-
-    private:
-        std::vector<DropRect> rects_;
-        QPoint mouseOverPoint_;
-        SplitContainer *parent_;
-    };
-
     class DropOverlayPoly final : public QWidget
     {
     public:
@@ -355,7 +333,6 @@ private:
     // Used to draw appendage rects that are used by the split overlay and drop overlay
     std::vector<DropRectPoly> dropRectsPoly_;
 
-    DropOverlay overlay_;
     DropOverlayPoly overlayPoly_;
     std::vector<std::unique_ptr<ResizeHandle>> resizeHandles_;
     std::vector<std::unique_ptr<ResizeHandlePoly>> resizeHandlesPoly_;
