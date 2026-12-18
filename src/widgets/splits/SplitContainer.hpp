@@ -84,16 +84,6 @@ public:
     };
 
 private:
-    struct DropRect final {
-        QRect rect;
-        Position position;
-
-        DropRect(const QRect &_rect, const Position &_position)
-            : rect(_rect)
-            , position(_position)
-        {
-        }
-    };
     struct DropRectPoly final {
         QRect rect;
         TreePosition::RelativeNode position;
@@ -294,7 +284,6 @@ private:
 
     static constexpr SplitDirection DEFAULT_SPLIT_DIRECTION = SplitDirection::Right;
 
-    std::vector<DropRect> dropRects_;
     // Used to draw appendage rects that are used by the split overlay and drop overlay
     std::vector<DropRectPoly> dropRectsPoly_;
 

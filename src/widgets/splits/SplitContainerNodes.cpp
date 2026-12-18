@@ -1165,8 +1165,7 @@ qreal SplitContainer::Node::getChildrensTotalFlex(bool isVertical)
                            });
 }
 
-void SplitContainer::Node::layout(bool addSpacing, float _scale,
-                                  std::vector<DropRect> &dropRects)
+void SplitContainer::Node::layout(bool addSpacing, float _scale)
 {
     for (const auto &node : this->children_)
     {
@@ -1210,35 +1209,6 @@ void SplitContainer::Node::layout(bool addSpacing, float _scale,
             {
                 qreal offset = std::min<qreal>(this->getSize(!isVertical) * 0.1,
                                                qreal(_scale * 24));
-
-                // droprect left / above
-                dropRects.emplace_back(
-                    QRectF(this->geometry_.left(), this->geometry_.top(),
-                           isVertical ? offset : this->geometry_.width(),
-                           isVertical ? this->geometry_.height() : offset)
-                        .toRect(),
-                    Position(this, isVertical ? SplitDirection::Left
-                                              : SplitDirection::Above));
-
-                // droprect right / below
-                if (isVertical)
-                {
-                    dropRects.emplace_back(
-                        QRectF(this->geometry_.right() - offset,
-                               this->geometry_.top(), offset,
-                               this->geometry_.height())
-                            .toRect(),
-                        Position(this, SplitDirection::Right));
-                }
-                else
-                {
-                    dropRects.emplace_back(
-                        QRectF(this->geometry_.left(),
-                               this->geometry_.bottom() - offset,
-                               this->geometry_.width(), offset)
-                            .toRect(),
-                        Position(this, SplitDirection::Below));
-                }
 
                 // shrink childRect
                 if (isVertical)
@@ -1284,7 +1254,7 @@ void SplitContainer::Node::layout(bool addSpacing, float _scale,
                 }
 
                 child->geometry_ = rect;
-                child->layout(addSpacing, _scale, dropRects);
+                child->layout(addSpacing, _scale);
 
                 pos += child->getSize(isVertical);
 

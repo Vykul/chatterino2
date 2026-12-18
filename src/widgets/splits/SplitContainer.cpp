@@ -666,45 +666,20 @@ void SplitContainer::layout()
     // layout
     this->baseNode_->geometry_ = this->rect().adjusted(-1, -1, 0, 0);
 
-    std::vector<DropRect> dropRects;
-
     const bool addSpacing =
         Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_;
-    this->baseNode_->layout(addSpacing, this->scale(), dropRects);
-
-    this->dropRects_ = dropRects;
+    this->baseNode_->layout(addSpacing, this->scale());
 
     for (Split *split : this->splits_)
     {
         const QRect &g = split->geometry();
 
         Node *node = this->baseNode_->findNodeContainingSplit(split);
-
-        // left
-        dropRects.emplace_back(
-            QRect(g.left(), g.top(), g.width() / 3, g.height()),
-            Position(node, SplitDirection::Left));
-        // right
-        dropRects.emplace_back(QRect(g.right() - g.width() / 3, g.top(),
-                                     g.width() / 3, g.height()),
-                               Position(node, SplitDirection::Right));
-
-        // top
-        dropRects.emplace_back(
-            QRect(g.left(), g.top(), g.width(), g.height() / 2),
-            Position(node, SplitDirection::Above));
-        // bottom
-        dropRects.emplace_back(QRect(g.left(), g.bottom() - g.height() / 2,
-                                     g.width(), g.height() / 2),
-                               Position(node, SplitDirection::Below));
     }
 
     if (this->splits_.empty())
     {
         QRect g = this->rect();
-        dropRects.emplace_back(
-            QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
-            Position(nullptr, SplitDirection::Below));
     }
 
     // redraw
