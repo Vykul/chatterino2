@@ -214,17 +214,16 @@ protected:
     void resizeEvent(QResizeEvent *event) override;
 
 private:
-    void layoutPoly();
+    void layout();
 
-    void selectSplitRecursivePoly(const NodeBase *node, SplitDirection direction);
+    void selectSplitRecursive(const NodeBase *node, SplitDirection direction);
 
-    void paintSplitBordersPoly(QPainter *painter) const;
-
+    void paintSplitBorders(QPainter *painter) const;
     void paintSplitCreationMenu(QPainter *painter) const;
 
     void addSplit(Split *split);
 
-    Split *getTopRightSplitPoly(const ContainerNode *container);
+    Split *getTopRightSplit(const ContainerNode *container);
 
     void refreshTabTitle();
     void refreshTabLiveStatus();

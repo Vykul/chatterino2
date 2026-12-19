@@ -50,7 +50,7 @@ SplitContainer::SplitContainer(Notebook *parent)
     this->signalHolder_.managedConnect(
         Split::modifierStatusChanged, [this](auto modifiers) {
             /* Layout when setting or unsetting a split modifier */
-            this->layoutPoly();
+            this->layout();
 
             if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
             {
@@ -84,7 +84,7 @@ SplitContainer::SplitContainer(Notebook *parent)
 
     this->signalHolder_.managedConnect(this->overlayPoly_.dragEnded, [this]() {
         this->isDragging_ = false;
-        this->layoutPoly();
+        this->layout();
     });
 
     this->overlayPoly_.hide();
@@ -292,7 +292,7 @@ void SplitContainer::addSplit(Split *const split)
             this->insertSplit(s, TreePosition::RelativeSplit{{dir}, source});
         });
 
-    this->layoutPoly();
+    this->layout();
 }
 
 void SplitContainer::setSelected(Split *const split)
@@ -327,7 +327,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplit(Split *c
     split->setParent(nullptr); // TODO: Should this be moved to deleteSplit before deleteLater() is called?
 
     const TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
-    this->layoutPoly();
+    this->layout();
 
     if (this->splits_.empty())
     {
@@ -368,11 +368,11 @@ void SplitContainer::selectNextSplit(const SplitDirection direction)
     assertInGuiThread();
 
     if (const NodeBase *const nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
-        this->selectSplitRecursivePoly(nodePoly, direction);
+        this->selectSplitRecursive(nodePoly, direction);
     }
 }
 
-void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const SplitDirection direction)
+void SplitContainer::selectSplitRecursive(const NodeBase *const node, const SplitDirection direction)
 {
     const auto *const container = node->parent();
     if (container == nullptr) {
@@ -397,7 +397,7 @@ void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const 
         {
             if (nodeIter == children.begin())
             {
-                this->selectSplitRecursivePoly(container, direction);
+                this->selectSplitRecursive(container, direction);
             }
             else
             {
@@ -409,7 +409,7 @@ void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const 
         {
             if (nodeIter == std::prev(children.end()))
             {
-                this->selectSplitRecursivePoly(container, direction);
+                this->selectSplitRecursive(container, direction);
             }
             else
             {
@@ -420,11 +420,11 @@ void SplitContainer::selectSplitRecursivePoly(const NodeBase *const node, const 
     }
     else
     {
-        this->selectSplitRecursivePoly(container, direction);
+        this->selectSplitRecursive(container, direction);
     }
 }
 
-Split *SplitContainer::getTopRightSplitPoly(const ContainerNode *const container)
+Split *SplitContainer::getTopRightSplit(const ContainerNode *const container)
 {
     assert(container != nullptr);
     if (container->children_.empty()) {
@@ -435,7 +435,7 @@ Split *SplitContainer::getTopRightSplitPoly(const ContainerNode *const container
                                  ? container->children_.front().get()
                                  : container->children_.back().get();
     if (topRightNode->isContainer()) {
-        return this->getTopRightSplitPoly(dynamic_cast<const ContainerNode *>(topRightNode));
+        return this->getTopRightSplit(dynamic_cast<const ContainerNode *>(topRightNode));
     }
 
     const auto *const topRightSplitNode = dynamic_cast<const SplitNode *>(topRightNode);
@@ -443,7 +443,7 @@ Split *SplitContainer::getTopRightSplitPoly(const ContainerNode *const container
     return topRightSplitNode->split_;
 }
 
-void SplitContainer::layoutPoly()
+void SplitContainer::layout()
 {
     if (this->disableLayouting_)
     {
@@ -466,7 +466,7 @@ void SplitContainer::layoutPoly()
     }
 
     /* Update top-right split */
-    auto *const topRight = this->getTopRightSplitPoly(this->baseNodePoly_.get());
+    auto *const topRight = this->getTopRightSplit(this->baseNodePoly_.get());
     if (this->topRight_)
     {
         this->topRight_->setIsTopRightSplit(false);
@@ -565,7 +565,7 @@ void SplitContainer::resizeEvent(QResizeEvent *event)
 {
     BaseWidget::resizeEvent(event);
 
-    this->layoutPoly();
+    this->layout();
 }
 
 void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
@@ -621,7 +621,7 @@ void SplitContainer::paintSplitCreationMenu(QPainter *const painter) const
     painter->fillRect(0, 0, this->width(), 1, accentColor);
 }
 
-void SplitContainer::paintSplitBordersPoly(QPainter *const painter) const
+void SplitContainer::paintSplitBorders(QPainter *const painter) const
 {
     QList<QRect> rects;
     rects.reserve(this->splits_.size());
@@ -641,7 +641,7 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
         return;
     }
 
-    this->paintSplitBordersPoly(&painter);
+    this->paintSplitBorders(&painter);
 
     /* Paint our container appendages */
     const QColor background = getApp()->getThemes()->splits.dropTargetRect;
@@ -731,7 +731,7 @@ void SplitContainer::dragEnterEvent(QDragEnterEvent *event)
 
     this->isDragging_ = true;
 
-    this->layoutPoly();
+    this->layout();
 
     this->overlayPoly_.setGeometry(this->rect());
     this->overlayPoly_.show();
@@ -801,7 +801,7 @@ void SplitContainer::applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescr
     this->baseNodePoly_->initializeFromDescriptor(rootNodeDescriptor, this);
     this->disableLayouting_ = false;
 
-    this->layoutPoly();
+    this->layout();
 }
 
 void SplitContainer::popup()
@@ -1064,7 +1064,7 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
 
     // No need to this->move(). Call layout() to dynamically resize our splits.
     // And the new position will be set in layout().
-    this->parent_->layoutPoly();
+    this->parent_->layout();
 }
 
 void SplitContainer::ResizeHandlePoly::mousePressEvent(QMouseEvent *const event)
@@ -1113,7 +1113,7 @@ void SplitContainer::ResizeHandlePoly::paintEvent(QPaintEvent * /*event*/)
 void SplitContainer::ResizeHandlePoly::resetFlex()
 {
     this->containerView_.callResetFlexWeights();
-    this->parent_->layoutPoly();
+    this->parent_->layout();
 }
 
 QRect &SplitContainer::ContainerNodeResizeView::area()
