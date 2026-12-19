@@ -32,7 +32,7 @@ void NewTabItem::action()
     Split *split = new Split(container);
     split->setChannel(
         getApp()->getTwitch()->getOrAddChannel(this->channelName_));
-    container->insertSplitPoly(split);
+    container->insertSplit(split);
 }
 
 void NewTabItem::paint(QPainter *painter, const QRect &rect) const

@@ -173,8 +173,8 @@ public:
     // Default values for each field must be specified due to these bugs:
     //  - https://bugs.llvm.org/show_bug.cgi?id=36684
     //  - https://gcc.gnu.org/bugzilla/show_bug.cgi?id=96645
-    void insertSplitPoly(Split *split,
-                         InsertPosition pos = TreePosition::Root{{std::nullopt}});
+    void insertSplit(Split *split,
+                     InsertPosition pos = TreePosition::Root{{std::nullopt}});
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;

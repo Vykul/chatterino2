@@ -342,7 +342,7 @@ UserInfoPopup::UserInfoPopup(bool closeAutomatically, Split *split)
                                 SplitContainer *container = nb.addPage(true);
                                 Split *split = new Split(container);
                                 split->setChannel(channel);
-                                container->insertSplitPoly(split);
+                                container->insertSplit(split);
                             });
                         menu->popup(QCursor::pos());
                         menu->raise();

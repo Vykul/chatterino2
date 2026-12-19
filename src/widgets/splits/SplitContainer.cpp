@@ -129,7 +129,7 @@ Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
 
     auto *const split = new Split(this);
 
-    this->insertSplitPoly(split);
+    this->insertSplit(split);
 
     if (openChannelNameDialog)
     {
@@ -144,7 +144,7 @@ Split *SplitContainer::appendNewSplit(const bool openChannelNameDialog)
     return split;
 }
 
-void SplitContainer::insertSplitPoly(Split *const split, const InsertPosition pos)
+void SplitContainer::insertSplit(Split *const split, const InsertPosition pos)
 {
     if (split == nullptr) {
         return;
@@ -289,7 +289,7 @@ void SplitContainer::addSplit(Split *const split)
     conns.managedConnect(
         split->insertSplitRequested, [this](const SplitDirection dir, Split *const source) {
             auto *const s = new Split(this);
-            this->insertSplitPoly(s, TreePosition::RelativeSplit{{dir}, source});
+            this->insertSplit(s, TreePosition::RelativeSplit{{dir}, source});
         });
 
     this->layoutPoly();
@@ -590,7 +590,7 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
             if (it != this->dropRectsPoly_.end())
             {
                 auto *const s = new Split(this);
-                this->insertSplitPoly(s, it->position);
+                this->insertSplit(s, it->position);
             }
         }
     }
@@ -957,7 +957,7 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *const event)
         return;
     }
 
-    this->parent_->insertSplitPoly(draggedSplit, positionOpt.value());
+    this->parent_->insertSplit(draggedSplit, positionOpt.value());
     this->parent_->setSelected(draggedSplit);
     event->acceptProposedAction();
 

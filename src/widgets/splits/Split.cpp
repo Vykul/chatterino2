@@ -702,7 +702,7 @@ void Split::joinChannelInNewTab(const ChannelPtr &channel)
 
     auto *split = new Split(container);
     split->setChannel(channel);
-    container->insertSplitPoly(split);
+    container->insertSplit(split);
 }
 
 void Split::refreshModerationMode()
@@ -1064,7 +1064,7 @@ void Split::popup()
     split->setModerationMode(this->getModerationMode());
     split->setFilters(this->getFilters());
 
-    window.getNotebook().getOrAddSelectedPage()->insertSplitPoly(split);
+    window.getNotebook().getOrAddSelectedPage()->insertSplit(split);
     window.show();
 }
 
@@ -1296,7 +1296,7 @@ void Split::drag()
     if (dragRes != Qt::MoveAction || drag->target() == nullptr)
     {
         // The split wasn't dropped in a valid spot, return it to its original position
-        container->insertSplitPoly(this, originalPosition);
+        container->insertSplit(this, originalPosition);
         }
 
     stopDraggingSplit();

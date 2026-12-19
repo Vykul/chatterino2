@@ -72,7 +72,7 @@ Notebook::Notebook(QWidget *parent)
             page->setTab(tab);
 
             draggedSplit->setParent(page);
-            page->insertSplitPoly(draggedSplit);
+            page->insertSplit(draggedSplit);
         });
 
     this->lockNotebookLayoutAction_ = new QAction("Lock Tab Layout", this);
