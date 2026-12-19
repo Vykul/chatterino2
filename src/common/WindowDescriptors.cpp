@@ -168,27 +168,27 @@ IndirectChannel SplitDescriptor::decodeChannel() const
     return Channel::getEmpty();
 }
 
-SplitNodeDescriptorPoly::SplitNodeDescriptorPoly(SplitDescriptor descriptor)
+SplitNodeDescriptor::SplitNodeDescriptor(SplitDescriptor descriptor)
     : SplitDescriptor(std::move(descriptor))
 {
 }
 
-SplitNodeDescriptorPoly SplitNodeDescriptorPoly::loadFromJSON(const QJsonObject &root)
+SplitNodeDescriptor SplitNodeDescriptor::loadFromJSON(const QJsonObject &root)
 {
-    SplitNodeDescriptorPoly descriptor(SplitDescriptor::loadFromJSON(root));
+    SplitNodeDescriptor descriptor(SplitDescriptor::loadFromJSON(root));
     return descriptor;
 }
 
-QJsonObject SplitNodeDescriptorPoly::toJson() const
+QJsonObject SplitNodeDescriptor::toJson() const
 {
     QJsonObject obj = SplitDescriptor::toJson();
     return obj;
 }
 
-ContainerNodeDescriptorPoly ContainerNodeDescriptorPoly::loadFromJSON(
+ContainerNodeDescriptor ContainerNodeDescriptor::loadFromJSON(
     const QJsonObject &root)
 {
-    ContainerNodeDescriptorPoly descriptor;
+    ContainerNodeDescriptor descriptor;
 
     descriptor.isVertical_ = root.value("axis").toString() == "vertical";
 
@@ -200,12 +200,12 @@ ContainerNodeDescriptorPoly ContainerNodeDescriptorPoly::loadFromJSON(
         if (obj.value("type") == "split")
         {
             descriptor.children_.emplace_back(
-                SplitNodeDescriptorPoly::loadFromJSON(obj));
+                SplitNodeDescriptor::loadFromJSON(obj));
         }
         else
         {
             descriptor.children_.emplace_back(
-                ContainerNodeDescriptorPoly::loadFromJSON(obj));
+                ContainerNodeDescriptor::loadFromJSON(obj));
         }
     }
 
@@ -225,7 +225,7 @@ ContainerNodeDescriptorPoly ContainerNodeDescriptorPoly::loadFromJSON(
     return descriptor;
 }
 
-QJsonObject ContainerNodeDescriptorPoly::toJson() const
+QJsonObject ContainerNodeDescriptor::toJson() const
 {
     QJsonObject obj;
     obj.insert("type", "container");
@@ -249,9 +249,9 @@ QJsonObject ContainerNodeDescriptorPoly::toJson() const
     return obj;
 }
 
-TabDescriptorPoly TabDescriptorPoly::loadFromJSON(const QJsonObject &tabObj)
+TabDescriptor TabDescriptor::loadFromJSON(const QJsonObject &tabObj)
 {
-    TabDescriptorPoly tab;
+    TabDescriptor tab;
     // Load tab custom title
     QJsonValue titleVal = tabObj.value("title");
     if (titleVal.isString())
@@ -274,11 +274,11 @@ TabDescriptorPoly TabDescriptorPoly::loadFromJSON(const QJsonObject &tabObj)
         auto nodeType = splitRoot.value("type").toString();
         if (nodeType == "split")
         {
-            tab.rootNode_ = SplitNodeDescriptorPoly::loadFromJSON(splitRoot);
+            tab.rootNode_ = SplitNodeDescriptor::loadFromJSON(splitRoot);
         }
         else if (nodeType == "container")
         {
-            tab.rootNode_ = ContainerNodeDescriptorPoly::loadFromJSON(splitRoot);
+            tab.rootNode_ = ContainerNodeDescriptor::loadFromJSON(splitRoot);
         }
     }
 
@@ -354,18 +354,18 @@ ExpectedStr<WindowLayout> WindowLayout::loadFromFile(const QString &path)
         QJsonArray tabs = windowObj.value("tabs").toArray();
         for (QJsonValue tabVal : tabs)
         {
-            auto tabPoly = TabDescriptorPoly::loadFromJSON(tabVal.toObject());
+            auto tab = TabDescriptor::loadFromJSON(tabVal.toObject());
 
             if (hasSetASelectedTab)
             {
                 qCDebug(chatterinoCommon)
                 << "Window contains more than one selected tab - "
                    "demoting to unselected";
-                tabPoly.selected_ = false;
+                tab.selected_ = false;
             }
             hasSetASelectedTab = true;
 
-            window.tabsPoly_.emplace_back(std::move(tabPoly));
+            window.tabs_.emplace_back(std::move(tab));
         }
 
         // Load emote popup position
@@ -406,13 +406,13 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
         this->windows_.emplace_back(WindowDescriptor{
             .type_ = WindowType::Main,
             .geometry_ = {-1, -1, -1, -1},
-            .tabsPoly_ =
+            .tabs_ =
             {
-                TabDescriptorPoly{
+                TabDescriptor{
                     .selected_ = true,
-                    .rootNode_ = ContainerNodeDescriptorPoly{
+                    .rootNode_ = ContainerNodeDescriptor{
                         .children_ = {
-                            SplitNodeDescriptorPoly{{
+                            SplitNodeDescriptor{{
                                 .type_ = "twitch",
                                 .channelName_ = name
                             }}
@@ -424,14 +424,14 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
         return;
     }
 
-    TabDescriptorPoly *bestTab = nullptr;
+    TabDescriptor *bestTab = nullptr;
     // The tab score is calculated as follows:
     // +2 for every split
     // +1 if the desired split has filters
     // Thus lower is better and having one split of a channel is preferred over multiple
     size_t bestTabScore = std::numeric_limits<size_t>::max();
 
-    for (auto &tab : mainWindow->tabsPoly_)
+    for (auto &tab : mainWindow->tabs_)
     {
         tab.selected_ = false;
 
@@ -446,7 +446,7 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
             size_t score = 0;
             bool hasChannel = false;
 
-            void operator()(const SplitNodeDescriptorPoly &split)
+            void operator()(const SplitNodeDescriptor &split)
             {
                 this->score += 2;
                 if (split.channelName_ == this->spec)
@@ -459,7 +459,7 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
                 }
             }
 
-            void operator()(const ContainerNodeDescriptorPoly &container)
+            void operator()(const ContainerNodeDescriptor &container)
             {
                 for (const auto &child : container.children_)
                 {
@@ -483,18 +483,18 @@ void WindowLayout::activateOrAddChannel(ProviderId provider,
         return;
     }
 
-    TabDescriptorPoly tab{
+    TabDescriptor tab{
         .selected_ = true,
-        .rootNode_ = ContainerNodeDescriptorPoly{
+        .rootNode_ = ContainerNodeDescriptor{
             .children_ = {
-                SplitNodeDescriptorPoly{{
+                SplitNodeDescriptor{{
                     .type_ = "twitch",
                     .channelName_ = name
                 }}
             }
         }
     };
-    mainWindow->tabsPoly_.emplace_back(tab);
+    mainWindow->tabs_.emplace_back(tab);
 }
 
 }  // namespace chatterino

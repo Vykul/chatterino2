@@ -62,39 +62,39 @@ struct SplitDescriptor {
     IndirectChannel decodeChannel() const;
 };
 
-struct SplitNodeDescriptorPoly : SplitDescriptor {
-    SplitNodeDescriptorPoly() = default;
-    SplitNodeDescriptorPoly(SplitDescriptor descriptor);
+struct SplitNodeDescriptor : SplitDescriptor {
+    SplitNodeDescriptor() = default;
+    SplitNodeDescriptor(SplitDescriptor descriptor);
 
-    static SplitNodeDescriptorPoly loadFromJSON(const QJsonObject &root);
+    static SplitNodeDescriptor loadFromJSON(const QJsonObject &root);
 
     QJsonObject toJson() const;
 };
 
-struct ContainerNodeDescriptorPoly;
+struct ContainerNodeDescriptor;
 
-using NodeDescriptorPoly =
-    std::variant<ContainerNodeDescriptorPoly, SplitNodeDescriptorPoly>;
+using NodeDescriptor =
+    std::variant<ContainerNodeDescriptor, SplitNodeDescriptor>;
 
-struct ContainerNodeDescriptorPoly {
+struct ContainerNodeDescriptor {
     bool isVertical_ = false;
-    std::vector<NodeDescriptorPoly> children_;
+    std::vector<NodeDescriptor> children_;
     std::vector<qreal> flexWeights_;
 
-    static ContainerNodeDescriptorPoly loadFromJSON(const QJsonObject &root);
+    static ContainerNodeDescriptor loadFromJSON(const QJsonObject &root);
 
     QJsonObject toJson() const;
 };
 
-struct TabDescriptorPoly {
+struct TabDescriptor {
     QString customTitle_;
     bool selected_{false};
     bool highlightsEnabled_{true};
 
     // NOTE: does this need to be optional since SplitContainer always has a root container node?
-    std::optional<NodeDescriptorPoly> rootNode_;
+    std::optional<NodeDescriptor> rootNode_;
 
-    static TabDescriptorPoly loadFromJSON(const QJsonObject &tabObj);
+    static TabDescriptor loadFromJSON(const QJsonObject &tabObj);
 };
 
 struct WindowDescriptor {
@@ -110,7 +110,7 @@ struct WindowDescriptor {
     QRect geometry_;
     std::optional<size_t> popupID;
 
-    std::vector<TabDescriptorPoly> tabsPoly_;
+    std::vector<TabDescriptor> tabs_;
 };
 
 class WindowLayout

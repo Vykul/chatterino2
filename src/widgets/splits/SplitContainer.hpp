@@ -196,8 +196,8 @@ public:
     void hideResizeHandles();
     void resetMouseStatus();
 
-    NodeDescriptorPoly buildDescriptor() const;
-    void applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescriptor);
+    NodeDescriptor buildDescriptor() const;
+    void applyFromDescriptor(const NodeDescriptor &rootNodeDescriptor);
 
     void popup();
 

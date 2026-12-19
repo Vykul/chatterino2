@@ -31,8 +31,8 @@ public:
                         std::vector<DropRect> &splitDropRects,
                         std::vector<ResizeHandleKit> &resizeKits) = 0;
 
-    virtual NodeDescriptorPoly buildDescriptor() const = 0;
-    virtual void initializeFromDescriptor(const NodeDescriptorPoly &descriptor,
+    virtual NodeDescriptor buildDescriptor() const = 0;
+    virtual void initializeFromDescriptor(const NodeDescriptor &descriptor,
                                           SplitContainer *splitOwner) = 0;
 
 protected:
@@ -73,8 +73,8 @@ struct SplitContainer::ContainerNode final : public NodeBase {
                 std::vector<ResizeHandleKit> &resizeKits) final;
     void resetFlexWeights();
 
-    NodeDescriptorPoly buildDescriptor() const final;
-    void initializeFromDescriptor(const NodeDescriptorPoly &descriptor,
+    NodeDescriptor buildDescriptor() const final;
+    void initializeFromDescriptor(const NodeDescriptor &descriptor,
                                   SplitContainer *splitOwner) final;
 
 protected:
@@ -124,8 +124,8 @@ struct SplitContainer::SplitNode final : public NodeBase {
                 std::vector<DropRect> &splitDropRects,
                 std::vector<ResizeHandleKit> &resizeKits) final;
 
-    NodeDescriptorPoly buildDescriptor() const final;
-    void initializeFromDescriptor(const NodeDescriptorPoly &descriptor,
+    NodeDescriptor buildDescriptor() const final;
+    void initializeFromDescriptor(const NodeDescriptor &descriptor,
                                   SplitContainer *splitOwner) final;
 
 protected:

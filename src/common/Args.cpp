@@ -373,11 +373,11 @@ std::optional<WindowLayout> Args::makeCustomChannelLayout(
     {
         assert(channel.provider == ProviderId::Twitch);
 
-        TabDescriptorPoly tab = {
-            .selected_ = window.tabsPoly_.empty(),
-            .rootNode_ = ContainerNodeDescriptorPoly{
+        TabDescriptor tab = {
+            .selected_ = window.tabs_.empty(),
+            .rootNode_ = ContainerNodeDescriptor{
                 .children_ = {
-                    SplitNodeDescriptorPoly{{
+                    SplitNodeDescriptor{{
                         .type_ = "twitch",
                         .channelName_ = channel.name
                     }}
@@ -385,7 +385,7 @@ std::optional<WindowLayout> Args::makeCustomChannelLayout(
             }
         };
 
-        window.tabsPoly_.emplace_back(std::move(tab));
+        window.tabs_.emplace_back(std::move(tab));
     }
 
     layout.windows_.emplace_back(std::move(window));

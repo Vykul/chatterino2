@@ -787,12 +787,12 @@ SplitContainer::ContainerNode *SplitContainer::getBaseNode()
     return this->baseNode_.get();
 }
 
-NodeDescriptorPoly SplitContainer::buildDescriptor() const
+NodeDescriptor SplitContainer::buildDescriptor() const
 {
     return this->baseNode_->buildDescriptor();
 }
 
-void SplitContainer::applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescriptor)
+void SplitContainer::applyFromDescriptor(const NodeDescriptor &rootNodeDescriptor)
 {
     assert(this->baseNode_->children_.empty());
     assert(this->baseNode_->flexWeights_.empty());
@@ -813,7 +813,7 @@ void SplitContainer::popup()
     QJsonObject encodedTab;
     WindowManager::encodeTab(this, true, encodedTab);
 
-    const TabDescriptorPoly tab = TabDescriptorPoly::loadFromJSON(encodedTab);
+    const TabDescriptor tab = TabDescriptor::loadFromJSON(encodedTab);
 
     // custom title
     if (!tab.customTitle_.isEmpty())

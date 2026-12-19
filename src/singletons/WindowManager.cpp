@@ -842,7 +842,7 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
             }
         }
 
-        for (const auto &tabPoly : windowData.tabsPoly_)
+        for (const auto &tabPoly : windowData.tabs_)
         {
             SplitContainer *page = window.getNotebook().addPage(false);
 

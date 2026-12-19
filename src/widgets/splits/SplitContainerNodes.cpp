@@ -611,9 +611,9 @@ void SplitContainer::ContainerNode::setPreferredTargetRecursive(
     }
 }
 
-NodeDescriptorPoly SplitContainer::ContainerNode::buildDescriptor() const
+NodeDescriptor SplitContainer::ContainerNode::buildDescriptor() const
 {
-    ContainerNodeDescriptorPoly descriptor;
+    ContainerNodeDescriptor descriptor;
     descriptor.isVertical_ = this->axis_ == WidgetAxis::Vertical;
 
     descriptor.children_.reserve(this->children_.size());
@@ -628,12 +628,12 @@ NodeDescriptorPoly SplitContainer::ContainerNode::buildDescriptor() const
 }
 
 void SplitContainer::ContainerNode::initializeFromDescriptor(
-    const NodeDescriptorPoly &descriptor, SplitContainer *const splitOwner)
+    const NodeDescriptor &descriptor, SplitContainer *const splitOwner)
 {
-    if (std::holds_alternative<ContainerNodeDescriptorPoly>(descriptor))
+    if (std::holds_alternative<ContainerNodeDescriptor>(descriptor))
     {
         const auto &containerDescriptor =
-            std::get<ContainerNodeDescriptorPoly>(descriptor);
+            std::get<ContainerNodeDescriptor>(descriptor);
 
         this->axis_ = containerDescriptor.isVertical_ ? WidgetAxis::Vertical
                                                       : WidgetAxis::Horizontal;
@@ -641,7 +641,7 @@ void SplitContainer::ContainerNode::initializeFromDescriptor(
 
         for (const auto &childDescriptor : containerDescriptor.children_)
         {
-            if (std::holds_alternative<SplitNodeDescriptorPoly>(
+            if (std::holds_alternative<SplitNodeDescriptor>(
                     childDescriptor))
             {
                 auto splitNode = this->children_.emplace_back(
@@ -856,18 +856,18 @@ void SplitContainer::SplitNode::layout(
         TreePosition::RelativeNode{{SplitDirection::Below}, this});
 }
 
-NodeDescriptorPoly SplitContainer::SplitNode::buildDescriptor() const
+NodeDescriptor SplitContainer::SplitNode::buildDescriptor() const
 {
-    return SplitNodeDescriptorPoly(this->split_->buildDescriptor());
+    return SplitNodeDescriptor(this->split_->buildDescriptor());
 }
 
 void SplitContainer::SplitNode::initializeFromDescriptor(
-    const NodeDescriptorPoly &descriptor, SplitContainer *const splitOwner)
+    const NodeDescriptor &descriptor, SplitContainer *const splitOwner)
 {
-    if (std::holds_alternative<SplitNodeDescriptorPoly>(descriptor))
+    if (std::holds_alternative<SplitNodeDescriptor>(descriptor))
     {
         const auto &splitNodeDescriptor =
-            std::get<SplitNodeDescriptorPoly>(descriptor);
+            std::get<SplitNodeDescriptor>(descriptor);
 
         auto *const split = new Split(splitOwner);
         split->setChannel(splitNodeDescriptor.decodeChannel());
