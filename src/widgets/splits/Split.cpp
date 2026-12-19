@@ -1297,7 +1297,7 @@ void Split::drag()
     {
         // The split wasn't dropped in a valid spot, return it to its original position
         container->insertSplit(this, originalPosition);
-        }
+    }
 
     stopDraggingSplit();
 }

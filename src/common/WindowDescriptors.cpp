@@ -197,7 +197,7 @@ ContainerNodeDescriptor ContainerNodeDescriptor::loadFromJSON(
     for (const auto child : children)
     {
         const auto obj = child.toObject();
-        if (obj.value("type") == "split")
+        if (obj.value("type").toString() == "split")
         {
             descriptor.children_.emplace_back(
                 SplitNodeDescriptor::loadFromJSON(obj));

@@ -842,6 +842,7 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
             }
         }
 
+        // open tabs
         for (const auto &tab : windowData.tabs_)
         {
             SplitContainer *page = window.getNotebook().addPage(false);

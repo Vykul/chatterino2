@@ -1747,7 +1747,7 @@ SplitContainer *SplitNotebook::getOrAddSelectedPage()
         return dynamic_cast<SplitContainer *>(selectedPage);
     }
 
-    return this->addPage(false);
+    return this->addPage();
 }
 
 SplitContainer *SplitNotebook::getSelectedPage()
