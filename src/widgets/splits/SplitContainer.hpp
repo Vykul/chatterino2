@@ -178,7 +178,7 @@ public:
 
     // Returns a pointer to the selected split
     Split *getSelectedSplit() const;
-    TreePosition::RelativeNode releaseSplitPoly(Split *split);
+    TreePosition::RelativeNode releaseSplit(Split *split);
 
     void deleteSplit(Split *split);
 
@@ -190,14 +190,14 @@ public:
     void refreshTab();
 
     NotebookTab *getTab() const;
-    ContainerNode *getBaseNodePoly();
+    ContainerNode *getBaseNode();
 
     void setTab(NotebookTab *tab);
     void hideResizeHandles();
     void resetMouseStatus();
 
-    NodeDescriptorPoly buildDescriptorPoly() const;
-    void applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor);
+    NodeDescriptorPoly buildDescriptor() const;
+    void applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescriptor);
 
     void popup();
 

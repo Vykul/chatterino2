@@ -741,7 +741,7 @@ void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
                                   [](auto &&it) {
                                       return it.toJson();
                                   },
-                                  tab->buildDescriptorPoly()));
+                                  tab->buildDescriptor()));
 }
 
 void WindowManager::closeAll()
@@ -863,7 +863,7 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
 
             if (tabPoly.rootNode_)
             {
-                page->applyFromDescriptorPoly(*tabPoly.rootNode_);
+                page->applyFromDescriptor(*tabPoly.rootNode_);
             }
         }
         window.show();

@@ -219,7 +219,7 @@ void createUserTypes(sol::table &c2)
                 self.setSelected(&split);
             }),
         "base_node", sol::readonly_property([](SplitContainer &self) {
-            return ScContainerNodeWrap::fromPtr(self.getBaseNodePoly());
+            return ScContainerNodeWrap::fromPtr(self.getBaseNode());
         }),  //
         "splits", [](SplitContainer &self, sol::this_state state) {
             return qPointerWrapped(self.getSplits(), state);

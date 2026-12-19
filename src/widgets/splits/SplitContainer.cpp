@@ -312,7 +312,7 @@ void SplitContainer::setSelected(Split *const split)
     }
 }
 
-SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplitPoly(Split *const split)
+SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplit(Split *const split)
 {
     assertInGuiThread();
 
@@ -360,7 +360,7 @@ void SplitContainer::deleteSplit(Split *const split)
 
     split->deleteLater();
 
-    this->releaseSplitPoly(split);
+    this->releaseSplit(split);
 }
 
 void SplitContainer::selectNextSplit(const SplitDirection direction)
@@ -782,17 +782,17 @@ std::vector<Split *> SplitContainer::getSplits() const
     return this->splits_;
 }
 
-SplitContainer::ContainerNode *SplitContainer::getBaseNodePoly()
+SplitContainer::ContainerNode *SplitContainer::getBaseNode()
 {
     return this->baseNodePoly_.get();
 }
 
-NodeDescriptorPoly SplitContainer::buildDescriptorPoly() const
+NodeDescriptorPoly SplitContainer::buildDescriptor() const
 {
     return this->baseNodePoly_->buildDescriptor();
 }
 
-void SplitContainer::applyFromDescriptorPoly(const NodeDescriptorPoly &rootNodeDescriptor)
+void SplitContainer::applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescriptor)
 {
     assert(this->baseNodePoly_->children_.empty());
     assert(this->baseNodePoly_->flexWeights_.empty());
@@ -827,7 +827,7 @@ void SplitContainer::popup()
     // splits
     if (tab.rootNode_)
     {
-        popupContainer->applyFromDescriptorPoly(*tab.rootNode_);
+        popupContainer->applyFromDescriptor(*tab.rootNode_);
     }
 
     window.show();

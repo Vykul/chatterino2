@@ -1284,7 +1284,7 @@ void Split::drag()
     //       Also, it would be nice if releaseSplit returned a save state,
     //       so invalid drops would not delete the old state like the split's
     //       flexWeight, or the container's preferred target, etc.
-    auto originalPosition = container->releaseSplitPoly(this);
+    auto originalPosition = container->releaseSplit(this);
     auto *drag = new QDrag(this);
     auto *mimeData = new QMimeData;
 
