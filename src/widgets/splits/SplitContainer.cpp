@@ -453,6 +453,19 @@ Split *SplitContainer::getTopRightSplit(const ContainerNode *const container)
 
 void SplitContainer::layout()
 {
+    /* Update top-right split */
+    // Handle this first in case that *this->topRight_ is scheduled for deletion
+    auto *const topRight = this->getTopRightSplit(this->baseNode_.get());
+    if (this->topRight_)
+    {
+        this->topRight_->setIsTopRightSplit(false);
+    }
+    this->topRight_ = topRight;
+    if (topRight)
+    {
+        this->topRight_->setIsTopRightSplit(true);
+    }
+
     if (this->disableLayouting_)
     {
         return;
@@ -473,18 +486,6 @@ void SplitContainer::layout()
         return;
     }
 
-    /* Update top-right split */
-    auto *const topRight = this->getTopRightSplit(this->baseNode_.get());
-    if (this->topRight_)
-    {
-        this->topRight_->setIsTopRightSplit(false);
-    }
-    this->topRight_ = topRight;
-    if (topRight)
-    {
-        this->topRight_->setIsTopRightSplit(true);
-    }
-
     /* Lay out our splits */
     std::vector<DropRect> containerDropRects;
     std::vector<DropRect> splitDropRects;
@@ -497,11 +498,11 @@ void SplitContainer::layout()
         (Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_);
 
     this->baseNode_->layout(this->rect().adjusted(-1, -1, 0, 0),
-                                this->scale(),
-                                addSpacing,
-                                containerDropRects,
-                                splitDropRects,
-                                resizeKits);
+                            this->scale(),
+                            addSpacing,
+                            containerDropRects,
+                            splitDropRects,
+                            resizeKits);
 
     /* Set our container appendages */
     this->dropRects_ = containerDropRects;
