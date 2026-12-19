@@ -842,28 +842,28 @@ void WindowManager::applyWindowLayout(const WindowLayout &layout)
             }
         }
 
-        for (const auto &tabPoly : windowData.tabs_)
+        for (const auto &tab : windowData.tabs_)
         {
             SplitContainer *page = window.getNotebook().addPage(false);
 
             // set custom title
-            if (!tabPoly.customTitle_.isEmpty())
+            if (!tab.customTitle_.isEmpty())
             {
-                page->getTab()->setCustomTitle(tabPoly.customTitle_);
+                page->getTab()->setCustomTitle(tab.customTitle_);
             }
 
             // selected
-            if (tabPoly.selected_)
+            if (tab.selected_)
             {
                 window.getNotebook().select(page);
             }
 
             // highlighting on new messages
-            page->getTab()->setHighlightsEnabled(tabPoly.highlightsEnabled_);
+            page->getTab()->setHighlightsEnabled(tab.highlightsEnabled_);
 
-            if (tabPoly.rootNode_)
+            if (tab.rootNode_)
             {
-                page->applyFromDescriptor(*tabPoly.rootNode_);
+                page->applyFromDescriptor(*tab.rootNode_);
             }
         }
         window.show();

@@ -221,8 +221,8 @@ void Notebook::duplicatePage(QWidget *page)
     auto *newContainer = new SplitContainer(this);
     if (!container->getSplits().empty())
     {
-        auto descriptorPoly = container->buildDescriptor();
-        newContainer->applyFromDescriptor(descriptorPoly);
+        const auto descriptor = container->buildDescriptor();
+        newContainer->applyFromDescriptor(descriptor);
     }
 
     const auto tabPosition = this->indexOf(page);
