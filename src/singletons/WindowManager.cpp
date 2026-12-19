@@ -737,11 +737,11 @@ void WindowManager::encodeTab(SplitContainer *tab, bool isSelected,
     obj.insert("highlightsEnabled", tab->getTab()->hasHighlightsEnabled());
 
     // splits
-    obj.insert("splits2Poly", std::visit(
-                                  [](auto &&it) {
-                                      return it.toJson();
-                                  },
-                                  tab->buildDescriptor()));
+    obj.insert("splits2", std::visit(
+                              [](auto &&it) {
+                                  return it.toJson();
+                              },
+                              tab->buildDescriptor()));
 }
 
 void WindowManager::closeAll()
