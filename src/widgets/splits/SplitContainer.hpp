@@ -133,14 +133,14 @@ private:
         friend struct ContainerNode;
     };
 
-    class ResizeHandlePoly final : public QWidget
+    class ResizeHandle final : public QWidget
     {
     public:
         static constexpr unsigned int DEFAULT_WIDTH = 8;
         // Used to center the handle along split borders
         static constexpr unsigned int BORDER_OFFSET = DEFAULT_WIDTH / 2;
 
-        ResizeHandlePoly(SplitContainer *parent,
+        ResizeHandle(SplitContainer *parent,
                          ContainerNodeResizeView containerView, QRect rect,
                          WidgetAxis axis);
 
@@ -233,8 +233,8 @@ private:
     // Used to draw appendage rects that are used by the split overlay and drop overlay
     std::vector<DropRect> dropRects_;
 
-    DropOverlay overlayPoly_;
-    std::vector<std::unique_ptr<ResizeHandlePoly>> resizeHandlesPoly_;
+    DropOverlay overlay_;
+    std::vector<std::unique_ptr<ResizeHandle>> resizeHandles_;
 
     QPoint mouseOverPoint_;
 

@@ -40,7 +40,7 @@ bool SplitContainer::isVertical(const WidgetAxis axis)
 
 SplitContainer::SplitContainer(Notebook *parent)
     : BaseWidget(parent)
-    , overlayPoly_(this)
+    , overlay_(this)
     , mouseOverPoint_(-10000, -10000)
     , baseNodePoly_(std::make_shared<ContainerNode>())
     , tab_(nullptr)
@@ -54,7 +54,7 @@ SplitContainer::SplitContainer(Notebook *parent)
 
             if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
             {
-                for (const auto &handlePoly : this->resizeHandlesPoly_)
+                for (const auto &handlePoly : this->resizeHandles_)
                 {
                     handlePoly->show();
                     handlePoly->raise();
@@ -62,7 +62,7 @@ SplitContainer::SplitContainer(Notebook *parent)
             }
             else {
                 /* Unset resize handle modifier */
-                for (const auto &handlePoly : this->resizeHandlesPoly_)
+                for (const auto &handlePoly : this->resizeHandles_)
                 {
                     handlePoly->hide();
                     handlePoly->setMouseDown(false);
@@ -82,12 +82,12 @@ SplitContainer::SplitContainer(Notebook *parent)
     this->setCursor(Qt::PointingHandCursor);
     this->setAcceptDrops(true);
 
-    this->signalHolder_.managedConnect(this->overlayPoly_.dragEnded, [this]() {
+    this->signalHolder_.managedConnect(this->overlay_.dragEnded, [this]() {
         this->isDragging_ = false;
         this->layout();
     });
 
-    this->overlayPoly_.hide();
+    this->overlay_.hide();
 
     this->setMouseTracking(true);
     this->setAcceptDrops(true);
@@ -110,9 +110,9 @@ void SplitContainer::setTab(NotebookTab *tab)
 void SplitContainer::hideResizeHandles()
 {
     /* Hide overlays when window is deactivated: appending new split, opening search, focusing a different program, etc */
-    this->overlayPoly_.hide();
+    this->overlay_.hide();
 
-    for (const auto &handle : this->resizeHandlesPoly_) {
+    for (const auto &handle : this->resizeHandles_) {
         handle->hide();
     }
 }
@@ -453,7 +453,7 @@ void SplitContainer::layout()
     if (this->splits_.empty())
     {
         const QRect g = this->rect();
-        this->overlayPoly_.setRects({
+        this->overlay_.setRects({
             {
                 QRect(g.left(), g.top(), g.width() - 1, g.height() - 1),
                 TreePosition::RelativeNode{{DEFAULT_SPLIT_DIRECTION}, nullptr}
@@ -500,16 +500,16 @@ void SplitContainer::layout()
 
     /* Set our drop overlay rects */
     containerDropRects.append_range(std::move(splitDropRects));
-    this->overlayPoly_.setRects(std::move(containerDropRects));
+    this->overlay_.setRects(std::move(containerDropRects));
 
     /* Create our resize handles between nodes */
     if (!resizeKits.empty()) {
         /* Prepare space to set our new resize handles */
-        if (this->resizeHandlesPoly_.size() > resizeKits.size()) {
-            this->resizeHandlesPoly_.resize(resizeKits.size());
+        if (this->resizeHandles_.size() > resizeKits.size()) {
+            this->resizeHandles_.resize(resizeKits.size());
         }
         else {
-            this->resizeHandlesPoly_.reserve(resizeKits.size());
+            this->resizeHandles_.reserve(resizeKits.size());
         }
 
         /* Reassign our current memory to new resize handles */
@@ -523,7 +523,7 @@ void SplitContainer::layout()
         //       need to be made and only modify some data.
         size_t i = 0;
         unsigned int invalidHandles = 0;
-        for (const auto &handle : this->resizeHandlesPoly_) {
+        for (const auto &handle : this->resizeHandles_) {
             const auto kit = resizeKits.at(i);
 
             if (const auto containerView = kit.container->createResizeView(kit.childIndex)) {
@@ -542,8 +542,8 @@ void SplitContainer::layout()
         for (; i < resizeKits.size(); ++i) {
             const auto kit = resizeKits.at(i);
             if (auto containerView = kit.container->createResizeView(kit.childIndex)) {
-                this->resizeHandlesPoly_.push_back(
-                    std::make_unique<ResizeHandlePoly>(
+                this->resizeHandles_.push_back(
+                    std::make_unique<ResizeHandle>(
                         this,
                         containerView.value(),
                         kit.rect,
@@ -553,7 +553,7 @@ void SplitContainer::layout()
 
         /* Set our vector to only hold valid handles */
         if (invalidHandles > 0) {
-            this->resizeHandlesPoly_.resize(this->resizeHandlesPoly_.size() - invalidHandles);
+            this->resizeHandles_.resize(this->resizeHandles_.size() - invalidHandles);
         }
     }
 
@@ -733,9 +733,9 @@ void SplitContainer::dragEnterEvent(QDragEnterEvent *event)
 
     this->layout();
 
-    this->overlayPoly_.setGeometry(this->rect());
-    this->overlayPoly_.show();
-    this->overlayPoly_.raise();
+    this->overlay_.setGeometry(this->rect());
+    this->overlay_.show();
+    this->overlay_.raise();
 }
 
 void SplitContainer::mouseMoveEvent(QMouseEvent *event)
@@ -988,7 +988,7 @@ void SplitContainer::DropOverlay::setRects(std::vector<DropRect> &&rects)
     this->rects_ = std::move(rects);
 }
 
-SplitContainer::ResizeHandlePoly::ResizeHandlePoly(
+SplitContainer::ResizeHandle::ResizeHandle(
     SplitContainer *const parent, ContainerNodeResizeView containerView,
     const QRect rect, const WidgetAxis axis)
     : QWidget(parent)
@@ -1001,24 +1001,24 @@ SplitContainer::ResizeHandlePoly::ResizeHandlePoly(
     this->hide();
 }
 
-void SplitContainer::ResizeHandlePoly::setAxis(const WidgetAxis axis)
+void SplitContainer::ResizeHandle::setAxis(const WidgetAxis axis)
 {
     this->axis_ = axis;
     this->setCursor(isVertical(this->axis_) ? Qt::SplitHCursor : Qt::SplitVCursor);
 }
 
-void SplitContainer::ResizeHandlePoly::setContainerView(
+void SplitContainer::ResizeHandle::setContainerView(
     const ContainerNodeResizeView &containerView)
 {
     this->containerView_ = containerView;
 }
 
-void SplitContainer::ResizeHandlePoly::setMouseDown(const bool isMouseDown)
+void SplitContainer::ResizeHandle::setMouseDown(const bool isMouseDown)
 {
     this->isMouseDown_ = isMouseDown;
 }
 
-void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
+void SplitContainer::ResizeHandle::mouseMoveEvent(QMouseEvent *const event)
 {
     if (!this->isMouseDown_)
     {
@@ -1067,7 +1067,7 @@ void SplitContainer::ResizeHandlePoly::mouseMoveEvent(QMouseEvent *const event)
     this->parent_->layout();
 }
 
-void SplitContainer::ResizeHandlePoly::mousePressEvent(QMouseEvent *const event)
+void SplitContainer::ResizeHandle::mousePressEvent(QMouseEvent *const event)
 {
     this->isMouseDown_ = true;
 
@@ -1077,19 +1077,19 @@ void SplitContainer::ResizeHandlePoly::mousePressEvent(QMouseEvent *const event)
     }
 }
 
-void SplitContainer::ResizeHandlePoly::mouseReleaseEvent(QMouseEvent * /*event*/)
+void SplitContainer::ResizeHandle::mouseReleaseEvent(QMouseEvent * /*event*/)
 {
     this->isMouseDown_ = false;
 }
 
-void SplitContainer::ResizeHandlePoly::mouseDoubleClickEvent(QMouseEvent *const event)
+void SplitContainer::ResizeHandle::mouseDoubleClickEvent(QMouseEvent *const event)
 {
     event->accept();
 
     this->resetFlex();
 }
 
-void SplitContainer::ResizeHandlePoly::paintEvent(QPaintEvent * /*event*/)
+void SplitContainer::ResizeHandle::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
     painter.setPen(QPen(getApp()->getThemes()->splits.resizeHandle, 2));
@@ -1110,7 +1110,7 @@ void SplitContainer::ResizeHandlePoly::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
-void SplitContainer::ResizeHandlePoly::resetFlex()
+void SplitContainer::ResizeHandle::resetFlex()
 {
     this->containerView_.callResetFlexWeights();
     this->parent_->layout();

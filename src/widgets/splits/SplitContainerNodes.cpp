@@ -560,10 +560,10 @@ void SplitContainer::ContainerNode::layout(
             QRect r =
                 isVertical
                     ? QRect(nodesRectF.left(),
-                            childRect.top() - ResizeHandlePoly::BORDER_OFFSET,
-                            nodesRectF.width(), ResizeHandlePoly::DEFAULT_WIDTH)
-                    : QRect(childRect.left() - ResizeHandlePoly::BORDER_OFFSET,
-                            nodesRectF.top(), ResizeHandlePoly::DEFAULT_WIDTH,
+                            childRect.top() - ResizeHandle::BORDER_OFFSET,
+                            nodesRectF.width(), ResizeHandle::DEFAULT_WIDTH)
+                    : QRect(childRect.left() - ResizeHandle::BORDER_OFFSET,
+                            nodesRectF.top(), ResizeHandle::DEFAULT_WIDTH,
                             nodesRectF.height());
             // Handle will be perpendicular to this container
             WidgetAxis handleAxis = this->isVertical() ? WidgetAxis::Horizontal
