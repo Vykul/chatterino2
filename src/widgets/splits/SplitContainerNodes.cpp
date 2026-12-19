@@ -438,8 +438,8 @@ qreal SplitContainer::ContainerNode::size(const bool isVertical) const
 
 void SplitContainer::ContainerNode::layout(
     const QRect &allottedArea, const float scale, const bool addSpacing,
-    std::vector<DropRectPoly> &containerDropRects,
-    std::vector<DropRectPoly> &splitDropRects,
+    std::vector<DropRect> &containerDropRects,
+    std::vector<DropRect> &splitDropRects,
     std::vector<ResizeHandleKit> &resizeKits)
 {
     const auto &children = this->children_;
@@ -817,8 +817,8 @@ SplitContainer::NodeBase *SplitContainer::SplitNode::findNodeContainingSplit(
 
 void SplitContainer::SplitNode::layout(
     const QRect &allottedArea, const float scale, const bool addSpacing,
-    std::vector<DropRectPoly> &containerDropRects,
-    std::vector<DropRectPoly> &splitDropRects,
+    std::vector<DropRect> &containerDropRects,
+    std::vector<DropRect> &splitDropRects,
     std::vector<ResizeHandleKit> &resizeKits)
 {
     // 'this' geometry will be used for visuals like painting borders
@@ -832,27 +832,27 @@ void SplitContainer::SplitNode::layout(
     // Left
     splitDropRects.emplace_back(
         QRect(g.left(), g.top(),
-              g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR, g.height()),
+              g.width() / DropOverlay::RECT_WIDTH_DIVISOR, g.height()),
         TreePosition::RelativeNode{{SplitDirection::Left}, this});
 
     // Right
     splitDropRects.emplace_back(
-        QRect(g.right() - (g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR),
-              g.top(), g.width() / DropOverlayPoly::RECT_WIDTH_DIVISOR,
+        QRect(g.right() - (g.width() / DropOverlay::RECT_WIDTH_DIVISOR),
+              g.top(), g.width() / DropOverlay::RECT_WIDTH_DIVISOR,
               g.height()),
         TreePosition::RelativeNode{{SplitDirection::Right}, this});
 
     // Above
     splitDropRects.emplace_back(
         QRect(g.left(), g.top(), g.width(),
-              g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
+              g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Above}, this});
 
     // Below
     splitDropRects.emplace_back(
         QRect(g.left(),
-              g.bottom() - (g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
-              g.width(), g.height() / DropOverlayPoly::RECT_HEIGHT_DIVISOR),
+              g.bottom() - (g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
+              g.width(), g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Below}, this});
 }
 

@@ -27,8 +27,8 @@ public:
     virtual void fetchGuiRects(QList<QRect> &rects) const = 0;
     virtual void focusSplit() const = 0;
     virtual void layout(const QRect &allottedArea, float scale, bool addSpacing,
-                        std::vector<DropRectPoly> &containerDropRects,
-                        std::vector<DropRectPoly> &splitDropRects,
+                        std::vector<DropRect> &containerDropRects,
+                        std::vector<DropRect> &splitDropRects,
                         std::vector<ResizeHandleKit> &resizeKits) = 0;
 
     virtual NodeDescriptorPoly buildDescriptor() const = 0;
@@ -68,8 +68,8 @@ struct SplitContainer::ContainerNode final : public NodeBase {
     void fetchGuiRects(QList<QRect> &rects) const final;
     void focusSplit() const final;
     void layout(const QRect &allottedArea, float scale, bool addSpacing,
-                std::vector<DropRectPoly> &containerDropRects,
-                std::vector<DropRectPoly> &splitDropRects,
+                std::vector<DropRect> &containerDropRects,
+                std::vector<DropRect> &splitDropRects,
                 std::vector<ResizeHandleKit> &resizeKits) final;
     void resetFlexWeights();
 
@@ -120,8 +120,8 @@ struct SplitContainer::SplitNode final : public NodeBase {
     void fetchGuiRects(QList<QRect> &rects) const final;
     void focusSplit() const final;
     void layout(const QRect &allottedArea, float scale, bool addSpacing,
-                std::vector<DropRectPoly> &containerDropRects,
-                std::vector<DropRectPoly> &splitDropRects,
+                std::vector<DropRect> &containerDropRects,
+                std::vector<DropRect> &splitDropRects,
                 std::vector<ResizeHandleKit> &resizeKits) final;
 
     NodeDescriptorPoly buildDescriptor() const final;

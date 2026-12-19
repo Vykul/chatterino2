@@ -478,8 +478,8 @@ void SplitContainer::layout()
     }
 
     /* Lay out our splits */
-    std::vector<DropRectPoly> containerDropRects;
-    std::vector<DropRectPoly> splitDropRects;
+    std::vector<DropRect> containerDropRects;
+    std::vector<DropRect> splitDropRects;
     splitDropRects.reserve(this->splits_.size());
     std::vector<ResizeHandleKit> resizeKits;
 
@@ -496,7 +496,7 @@ void SplitContainer::layout()
                                 resizeKits);
 
     /* Set our container appendages */
-    this->dropRectsPoly_ = containerDropRects;
+    this->dropRects_ = containerDropRects;
 
     /* Set our drop overlay rects */
     containerDropRects.append_range(std::move(splitDropRects));
@@ -583,11 +583,11 @@ void SplitContainer::mouseReleaseEvent(QMouseEvent *event)
         // Outer-boundary splitting
         else
         {
-            const auto it = std::ranges::find_if(this->dropRectsPoly_,
-                                                 [event](DropRectPoly &rect) {
+            const auto it = std::ranges::find_if(this->dropRects_,
+                                                 [event](DropRect &rect) {
                                                      return rect.rect.contains(event->pos());
                                                  });
-            if (it != this->dropRectsPoly_.end())
+            if (it != this->dropRects_.end())
             {
                 auto *const s = new Split(this);
                 this->insertSplit(s, it->position);
@@ -653,14 +653,14 @@ void SplitContainer::paintEvent(QPaintEvent * /*event*/)
     std::optional<QRect> highlightedAppendage = std::nullopt;
 
     QList<QLine> lines;
-    lines.reserve(this->dropRectsPoly_.size() * 2);
+    lines.reserve(this->dropRects_.size() * 2);
     static constexpr int lineOffset = 12;
 
     /*
      * Draw our default container-appendage rects. Cache their plus signs, and the highlighted appendage if there is one.
      * Draw our caches after looping to avoid continual pen changes.
      */
-    for (const auto &dropRect : this->dropRectsPoly_)
+    for (const auto &dropRect : this->dropRects_)
     {
         const auto fittedRect = dropRect.rect.marginsRemoved(QMargins(2, 2, 2, 2));
 
@@ -902,7 +902,7 @@ void SplitContainer::refreshTabLiveStatus()
     }
 }
 
-SplitContainer::DropOverlayPoly::DropOverlayPoly(SplitContainer *const parent)
+SplitContainer::DropOverlay::DropOverlay(SplitContainer *const parent)
     : QWidget(parent)
     , parent_(parent)
     , mouseOverPoint_(-10000, -10000)
@@ -911,12 +911,12 @@ SplitContainer::DropOverlayPoly::DropOverlayPoly(SplitContainer *const parent)
     this->setAcceptDrops(true);
 }
 
-void SplitContainer::DropOverlayPoly::dragEnterEvent(QDragEnterEvent *const event)
+void SplitContainer::DropOverlay::dragEnterEvent(QDragEnterEvent *const event)
 {
     event->acceptProposedAction();
 }
 
-void SplitContainer::DropOverlayPoly::dragMoveEvent(QDragMoveEvent *const event)
+void SplitContainer::DropOverlay::dragMoveEvent(QDragMoveEvent *const event)
 {
     event->acceptProposedAction();
 
@@ -924,17 +924,17 @@ void SplitContainer::DropOverlayPoly::dragMoveEvent(QDragMoveEvent *const event)
     this->update();
 }
 
-void SplitContainer::DropOverlayPoly::dragLeaveEvent(QDragLeaveEvent * /*event*/)
+void SplitContainer::DropOverlay::dragLeaveEvent(QDragLeaveEvent * /*event*/)
 {
     this->mouseOverPoint_ = QPoint(-10000, -10000);
     this->close();
     this->dragEnded.invoke();
 }
 
-void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *const event)
+void SplitContainer::DropOverlay::dropEvent(QDropEvent *const event)
 {
     std::optional<TreePosition::RelativeNode> positionOpt = std::nullopt;
-    for (const DropRectPoly &rect : this->rects_)
+    for (const DropRect &rect : this->rects_)
     {
         if (rect.rect.contains(this->mouseOverPoint_))
         {
@@ -966,11 +966,11 @@ void SplitContainer::DropOverlayPoly::dropEvent(QDropEvent *const event)
     this->dragEnded.invoke();
 }
 
-void SplitContainer::DropOverlayPoly::paintEvent(QPaintEvent * /*event*/)
+void SplitContainer::DropOverlay::paintEvent(QPaintEvent * /*event*/)
 {
     QPainter painter(this);
 
-    for (const DropRectPoly &rect : this->rects_)
+    for (const DropRect &rect : this->rects_)
     {
         /* Highlight the hovered-over drop rect */
         if (rect.rect.contains(this->mouseOverPoint_))
@@ -983,7 +983,7 @@ void SplitContainer::DropOverlayPoly::paintEvent(QPaintEvent * /*event*/)
     }
 }
 
-void SplitContainer::DropOverlayPoly::setRects(std::vector<DropRectPoly> &&rects)
+void SplitContainer::DropOverlay::setRects(std::vector<DropRect> &&rects)
 {
     this->rects_ = std::move(rects);
 }
@@ -1156,7 +1156,7 @@ SplitContainer::ResizeHandleKit::ResizeHandleKit(const QRect &rect, ContainerNod
     , axis(axis)
 {}
 
-SplitContainer::DropRectPoly::DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position)
+SplitContainer::DropRect::DropRect(const QRect &rect, const TreePosition::RelativeNode &position)
     : rect(rect)
     , position(position)
 {}

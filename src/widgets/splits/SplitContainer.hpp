@@ -67,11 +67,11 @@ public:
     using InsertPosition = std::variant<TreePosition::Root, TreePosition::RelativeNode, TreePosition::RelativeSplit>;
 
 private:
-    struct DropRectPoly final {
+    struct DropRect final {
         QRect rect;
         TreePosition::RelativeNode position;
 
-        DropRectPoly(const QRect &rect, const TreePosition::RelativeNode &position);
+        DropRect(const QRect &rect, const TreePosition::RelativeNode &position);
     };
 
     struct ResizeHandleKit final {
@@ -83,7 +83,7 @@ private:
         ResizeHandleKit(const QRect &rect, ContainerNode *container, size_t childIndex, WidgetAxis axis);
     };
 
-    class DropOverlayPoly final : public QWidget
+    class DropOverlay final : public QWidget
     {
     public:
         static constexpr unsigned int RECT_HEIGHT_DIVISOR = 2;
@@ -91,8 +91,8 @@ private:
 
         pajlada::Signals::NoArgSignal dragEnded;
 
-        DropOverlayPoly(SplitContainer *parent = nullptr);
-        void setRects(std::vector<SplitContainer::DropRectPoly> &&rects);
+        DropOverlay(SplitContainer *parent = nullptr);
+        void setRects(std::vector<SplitContainer::DropRect> &&rects);
 
     protected:
         void dragEnterEvent(QDragEnterEvent *event) final;
@@ -104,7 +104,7 @@ private:
     private:
         SplitContainer *parent_;
         QPoint mouseOverPoint_;
-        std::vector<DropRectPoly> rects_;
+        std::vector<DropRect> rects_;
     };
 
     struct ContainerNodeResizeView {
@@ -231,9 +231,9 @@ private:
     static constexpr SplitDirection DEFAULT_SPLIT_DIRECTION = SplitDirection::Right;
 
     // Used to draw appendage rects that are used by the split overlay and drop overlay
-    std::vector<DropRectPoly> dropRectsPoly_;
+    std::vector<DropRect> dropRects_;
 
-    DropOverlayPoly overlayPoly_;
+    DropOverlay overlayPoly_;
     std::vector<std::unique_ptr<ResizeHandlePoly>> resizeHandlesPoly_;
 
     QPoint mouseOverPoint_;
