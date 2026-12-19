@@ -251,6 +251,8 @@ private:
 
     pajlada::Signals::SignalHolder signalHolder_;
 
+    Qt::KeyboardModifiers modifierStatus_ = Qt::NoModifier;
+
     // Specifies whether the user is currently dragging something over this container
     bool isDragging_ = false;
 };

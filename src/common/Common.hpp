@@ -28,10 +28,11 @@ enum class HighlightState {
     NewMessage,
 };
 
-inline constexpr Qt::KeyboardModifiers SHOW_SPLIT_OVERLAY_MODIFIERS =
-    Qt::ControlModifier | Qt::AltModifier;
+// TODO: rename to SHOW_SPLIT_LAYOUT_MODE or SHOW_SPLIT_EDIT_MODE?
 inline constexpr Qt::KeyboardModifiers SHOW_ADD_SPLIT_REGIONS =
     Qt::ControlModifier | Qt::AltModifier;
+inline constexpr Qt::KeyboardModifiers SHOW_SPLIT_OVERLAY_MODIFIERS =
+    SHOW_ADD_SPLIT_REGIONS;
 inline constexpr Qt::KeyboardModifiers SHOW_RESIZE_HANDLES_MODIFIERS =
     Qt::ControlModifier;
 

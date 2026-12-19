@@ -48,34 +48,42 @@ SplitContainer::SplitContainer(Notebook *parent)
     this->refreshTabTitle();
 
     this->signalHolder_.managedConnect(
-        Split::modifierStatusChanged, [this](auto modifiers) {
-            /* Layout when setting or unsetting a split modifier */
-            this->layout();
-
-            if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+        Split::modifierStatusChanged, [this](Qt::KeyboardModifiers modifiers) {
+            if (this->modifierStatus_ != modifiers)
             {
-                for (const auto &handle : this->resizeHandles_)
+                /* Unset previously handled modifier */
+                if (this->modifierStatus_ == SHOW_RESIZE_HANDLES_MODIFIERS)
                 {
-                    handle->show();
-                    handle->raise();
+                    /* Unset resize handle modifier */
+                    for (const auto &handle : this->resizeHandles_)
+                    {
+                        handle->hide();
+                        handle->setMouseDown(false);
+                    }
                 }
-            }
-            else {
-                /* Unset resize handle modifier */
-                for (const auto &handle : this->resizeHandles_)
+                else if (this->modifierStatus_ == SHOW_SPLIT_OVERLAY_MODIFIERS)
                 {
-                    handle->hide();
-                    handle->setMouseDown(false);
+                    /* Unset split overlay modifier */
+                    this->layout();
+                    this->unsetCursor();
                 }
-            }
 
-            if (modifiers == SHOW_SPLIT_OVERLAY_MODIFIERS)
-            {
-                this->setCursor(Qt::PointingHandCursor);
-            }
-            else {
-                /* Unset split overlay modifier */
-                this->unsetCursor();
+                /* Set new modifier */
+                if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
+                {
+                    for (const auto &handle : this->resizeHandles_)
+                    {
+                        handle->show();
+                        handle->raise();
+                    }
+                }
+                else if (modifiers == SHOW_ADD_SPLIT_REGIONS)
+                {
+                    this->layout();
+                    this->setCursor(Qt::PointingHandCursor);
+                }
+
+                this->modifierStatus_ = modifiers;
             }
         });
 
