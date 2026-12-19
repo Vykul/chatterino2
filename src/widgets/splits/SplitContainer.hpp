@@ -238,7 +238,7 @@ private:
 
     QPoint mouseOverPoint_;
 
-    std::shared_ptr<ContainerNode> baseNodePoly_;
+    std::shared_ptr<ContainerNode> baseNode_;
     Split *selected_{};
     Split *topRight_{};
     bool disableLayouting_{};

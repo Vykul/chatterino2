@@ -42,7 +42,7 @@ SplitContainer::SplitContainer(Notebook *parent)
     : BaseWidget(parent)
     , overlay_(this)
     , mouseOverPoint_(-10000, -10000)
-    , baseNodePoly_(std::make_shared<ContainerNode>())
+    , baseNode_(std::make_shared<ContainerNode>())
     , tab_(nullptr)
 {
     this->refreshTabTitle();
@@ -54,18 +54,18 @@ SplitContainer::SplitContainer(Notebook *parent)
 
             if (modifiers == SHOW_RESIZE_HANDLES_MODIFIERS)
             {
-                for (const auto &handlePoly : this->resizeHandles_)
+                for (const auto &handle : this->resizeHandles_)
                 {
-                    handlePoly->show();
-                    handlePoly->raise();
+                    handle->show();
+                    handle->raise();
                 }
             }
             else {
                 /* Unset resize handle modifier */
-                for (const auto &handlePoly : this->resizeHandles_)
+                for (const auto &handle : this->resizeHandles_)
                 {
-                    handlePoly->hide();
-                    handlePoly->setMouseDown(false);
+                    handle->hide();
+                    handle->setMouseDown(false);
                 }
             }
 
@@ -153,7 +153,7 @@ void SplitContainer::insertSplit(Split *const split, const InsertPosition pos)
     NodeBase *relativeNode = nullptr;
     std::optional<SplitDirection> directionOpt = std::nullopt;
     std::visit(
-        [&relativeNode, &directionOpt, rootNode = this->baseNodePoly_]
+        [&relativeNode, &directionOpt, rootNode = this->baseNode_]
         (const auto &arg) {
             using T = std::decay_t<decltype(arg)>;
             if constexpr (std::is_same_v<T, TreePosition::Root>) {
@@ -179,7 +179,7 @@ void SplitContainer::insertSplit(Split *const split, const InsertPosition pos)
 
     /* Insert at root-level */
     if (relativeNode == nullptr || relativeNode->parent_ == nullptr) {
-        this->baseNodePoly_->appendSplit(split, direction);
+        this->baseNode_->appendSplit(split, direction);
     }
     // The relative node is contained in a sub-container of root
     else {
@@ -305,7 +305,7 @@ void SplitContainer::setSelected(Split *const split)
 
     this->selected_ = split;
 
-    if (NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split))
+    if (NodeBase *const node = this->baseNode_->findNodeContainingSplit(split))
     {
         node->focusSplit();    // NOTE: this is redundant when selecting split with arrow keys, but not sure if it can be avoided
         node->parent_->setPreferredTargetRecursive(node);
@@ -316,7 +316,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplit(Split *c
 {
     assertInGuiThread();
 
-    const NodeBase *const node = this->baseNodePoly_->findNodeContainingSplit(split);
+    const NodeBase *const node = this->baseNode_->findNodeContainingSplit(split);
     assert(node != nullptr);
 
     if (const auto iter = std::ranges::find(this->splits_, split);
@@ -326,7 +326,7 @@ SplitContainer::TreePosition::RelativeNode SplitContainer::releaseSplit(Split *c
     }
     split->setParent(nullptr); // TODO: Should this be moved to deleteSplit before deleteLater() is called?
 
-    const TreePosition::RelativeNode position = this->baseNodePoly_->releaseSplit(split);
+    const TreePosition::RelativeNode position = this->baseNode_->releaseSplit(split);
     this->layout();
 
     if (this->splits_.empty())
@@ -367,8 +367,8 @@ void SplitContainer::selectNextSplit(const SplitDirection direction)
 {
     assertInGuiThread();
 
-    if (const NodeBase *const nodePoly = this->baseNodePoly_->findNodeContainingSplit(this->selected_)) {
-        this->selectSplitRecursive(nodePoly, direction);
+    if (const NodeBase *const node = this->baseNode_->findNodeContainingSplit(this->selected_)) {
+        this->selectSplitRecursive(node, direction);
     }
 }
 
@@ -466,7 +466,7 @@ void SplitContainer::layout()
     }
 
     /* Update top-right split */
-    auto *const topRight = this->getTopRightSplit(this->baseNodePoly_.get());
+    auto *const topRight = this->getTopRightSplit(this->baseNode_.get());
     if (this->topRight_)
     {
         this->topRight_->setIsTopRightSplit(false);
@@ -485,10 +485,10 @@ void SplitContainer::layout()
 
     // Check children size for root node, which is the only valid container that can have less than 2 children
     const bool addSpacing =
-        this->baseNodePoly_->children_.size() >= 2 &&
+        this->baseNode_->children_.size() >= 2 &&
         (Split::modifierStatus == SHOW_ADD_SPLIT_REGIONS || this->isDragging_);
 
-    this->baseNodePoly_->layout(this->rect().adjusted(-1, -1, 0, 0),
+    this->baseNode_->layout(this->rect().adjusted(-1, -1, 0, 0),
                                 this->scale(),
                                 addSpacing,
                                 containerDropRects,
@@ -514,7 +514,7 @@ void SplitContainer::layout()
 
         /* Reassign our current memory to new resize handles */
         // NOTE: Reusing these memory addresses is only guaranteed to work since
-        //       resize events and tree modification are separate, and this->resizeHandlesPoly_
+        //       resize events and tree modification are separate, and this->resizeHandles_
         //       is expected not to change or desync. But conceptually, this doesn't
         //       seem like a great way to do it. It would be good if layout could
         //       be modularized between a container's node structure modification,
@@ -625,7 +625,7 @@ void SplitContainer::paintSplitBorders(QPainter *const painter) const
 {
     QList<QRect> rects;
     rects.reserve(this->splits_.size());
-    this->baseNodePoly_->fetchGuiRects(rects);
+    this->baseNode_->fetchGuiRects(rects);
 
     painter->setPen(this->theme->tabs.dividerLine);
     painter->drawRects(rects);
@@ -759,7 +759,7 @@ void SplitContainer::focusInEvent(QFocusEvent * /*event*/)
 {
     // NOTE: this seems to only fire on first selection of a new tab?
     //       but empty tabs repeatedly fire???
-    if (this->baseNodePoly_->findNodeContainingSplit(this->selected_) != nullptr)
+    if (this->baseNode_->findNodeContainingSplit(this->selected_) != nullptr)
     {
         this->selected_->setFocus();
         return;
@@ -784,21 +784,21 @@ std::vector<Split *> SplitContainer::getSplits() const
 
 SplitContainer::ContainerNode *SplitContainer::getBaseNode()
 {
-    return this->baseNodePoly_.get();
+    return this->baseNode_.get();
 }
 
 NodeDescriptorPoly SplitContainer::buildDescriptor() const
 {
-    return this->baseNodePoly_->buildDescriptor();
+    return this->baseNode_->buildDescriptor();
 }
 
 void SplitContainer::applyFromDescriptor(const NodeDescriptorPoly &rootNodeDescriptor)
 {
-    assert(this->baseNodePoly_->children_.empty());
-    assert(this->baseNodePoly_->flexWeights_.empty());
+    assert(this->baseNode_->children_.empty());
+    assert(this->baseNode_->flexWeights_.empty());
 
     this->disableLayouting_ = true;
-    this->baseNodePoly_->initializeFromDescriptor(rootNodeDescriptor, this);
+    this->baseNode_->initializeFromDescriptor(rootNodeDescriptor, this);
     this->disableLayouting_ = false;
 
     this->layout();
@@ -860,7 +860,7 @@ void SplitContainer::refreshTabTitle()
         first = false;
     }
 
-    if (newTitle.isEmpty() || newTitle == "POLY_")
+    if (newTitle.isEmpty())
     {
         newTitle = "empty";
     }
