@@ -410,6 +410,10 @@ void SplitContainer::ContainerNode::clamp()
 
 void SplitContainer::ContainerNode::focusSplit() const
 {
+    if (this->children_.empty()) {
+        return;
+    }
+
     /* Focus our preferred split */
     const auto nodeIter = std::ranges::find_if(
         this->children_,
@@ -802,6 +806,10 @@ void SplitContainer::SplitNode::fetchGuiRects(QList<QRect> &rects) const
 
 void SplitContainer::SplitNode::focusSplit() const
 {
+    if (this->split_->hasFocus()) {
+        return;
+    }
+
     this->split_->setFocus(Qt::FocusReason::OtherFocusReason);
 }
 
@@ -831,20 +839,25 @@ void SplitContainer::SplitNode::layout(
 
     // Left
     splitDropRects.emplace_back(
-        QRect(g.left(), g.top(),
-              g.width() / DropOverlay::RECT_WIDTH_DIVISOR, g.height()),
+        QRect(g.left(),
+              g.top(),
+              g.width() / DropOverlay::RECT_WIDTH_DIVISOR,
+              g.height()),
         TreePosition::RelativeNode{{SplitDirection::Left}, this});
 
     // Right
     splitDropRects.emplace_back(
         QRect(g.right() - (g.width() / DropOverlay::RECT_WIDTH_DIVISOR),
-              g.top(), g.width() / DropOverlay::RECT_WIDTH_DIVISOR,
+              g.top(),
+              g.width() / DropOverlay::RECT_WIDTH_DIVISOR,
               g.height()),
         TreePosition::RelativeNode{{SplitDirection::Right}, this});
 
     // Above
     splitDropRects.emplace_back(
-        QRect(g.left(), g.top(), g.width(),
+        QRect(g.left(),
+              g.top(),
+              g.width(),
               g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Above}, this});
 
@@ -852,7 +865,8 @@ void SplitContainer::SplitNode::layout(
     splitDropRects.emplace_back(
         QRect(g.left(),
               g.bottom() - (g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
-              g.width(), g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
+              g.width(),
+              g.height() / DropOverlay::RECT_HEIGHT_DIVISOR),
         TreePosition::RelativeNode{{SplitDirection::Below}, this});
 }
 

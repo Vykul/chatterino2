@@ -766,8 +766,6 @@ void SplitContainer::leaveEvent(QEvent * /*event*/)
 
 void SplitContainer::focusInEvent(QFocusEvent * /*event*/)
 {
-    // NOTE: this seems to only fire on first selection of a new tab?
-    //       but empty tabs repeatedly fire???
     if (this->baseNode_->findNodeContainingSplit(this->selected_) != nullptr)
     {
         this->selected_->setFocus();
