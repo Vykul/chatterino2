@@ -214,9 +214,6 @@ void SplitContainer::addSplit(Split *const split)
     assertInGuiThread();
 
     split->setParent(this);
-    split->show();
-    split->setFocus(Qt::FocusReason::MouseFocusReason);
-    this->unsetCursor();
     this->splits_.push_back(split);
 
     this->refreshTab();
@@ -299,6 +296,11 @@ void SplitContainer::addSplit(Split *const split)
             auto *const s = new Split(this);
             this->insertSplit(s, TreePosition::RelativeSplit{{dir}, source});
         });
+
+    /* Set our GUI scene */
+    split->show();
+    split->setFocus(Qt::FocusReason::MouseFocusReason);
+    this->unsetCursor();
 
     this->layout();
 }
@@ -965,7 +967,6 @@ void SplitContainer::DropOverlay::dropEvent(QDropEvent *const event)
     }
 
     this->parent_->insertSplit(draggedSplit, positionOpt.value());
-    this->parent_->setSelected(draggedSplit);
     event->acceptProposedAction();
 
     this->mouseOverPoint_ = QPoint(-10000, -10000);
